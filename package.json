@@ -1,0 +1,9 @@
+{
+  "name": "aralync",
+  "version": "1.3.0",
+  "description": "MSU-IIT Aralync",
+  "private": true,
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "reset": "node server.js --reset" },
+  "engines": { "node": ">=22.13" }
+}

@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MSU-IIT Aralync</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            iit: {
+              maroon: '#800000',
+              dark: '#5c0000',
+              gold: '#F5B800',
+              goldDark: '#d49f00',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    html, body { height: 100%; margin: 0; overscroll-behavior: none; font-family: 'Inter', system-ui, sans-serif; }
+    .h-app { height: 100vh; height: 100dvh; }
+    #pane .overflow-x-auto button, #pane [role=group] button { white-space: nowrap; flex-shrink: 0; }
+    #pane .overflow-x-auto { scrollbar-width: none; } #pane .overflow-x-auto::-webkit-scrollbar { display: none; }
+    @media (max-width: 767px) { #pane #msgs + div button { min-height: 34px; } }
+    @media (max-width: 767px) { input, select, textarea { font-size: 16px !important; } #main-content button, #modal-box button { min-height: 40px; } header nav button { padding-left: .6rem; padding-right: .6rem; white-space: nowrap; } }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(128,0,0,0.22); border-radius: 9999px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased h-app overflow-hidden flex flex-col">
+
+  <!-- LOADING SCREEN -->
+  <div id="loading-screen" class="fixed inset-0 z-50 bg-iit-maroon text-white flex flex-col items-center justify-center p-6">
+    <div class="w-16 h-16 rounded-2xl bg-iit-gold text-iit-maroon font-black text-2xl flex items-center justify-center shadow-xl mb-4">AL</div>
+    <h1 class="text-xl font-extrabold tracking-tight">MSU-IIT Aralync</h1>
+    <p class="text-xs text-red-100 mt-1">Connecting to campus server...</p>
+    <div class="mt-5 w-8 h-8 border-4 border-white/30 border-t-iit-gold rounded-full animate-spin"></div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed top-4 right-4 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-lg transition-all"></div>
+
+  <!-- ANTI-SPAM MODAL -->
+  <div id="spam-modal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-xs w-full p-6 text-center">
+      <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 mx-auto mb-3 flex items-center justify-center">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+      </div>
+      <h3 class="text-lg font-extrabold text-slate-900">Slow down.</h3>
+      <p class="text-xs text-slate-500 mt-1">Please avoid sending the exact same message repeatedly.</p>
+      <button onclick="document.getElementById('spam-modal').classList.add('hidden')" class="mt-4 w-full py-2 rounded-xl bg-iit-maroon hover:bg-iit-dark text-white text-xs font-bold transition">Got it</button>
+    </div>
+  </div>
+
+  <!-- AUTH SCREEN (REGISTER / LOG IN) -->
+  <div id="auth-screen" class="hidden fixed inset-0 z-40 bg-gradient-to-br from-iit-maroon via-iit-dark to-slate-900 overflow-y-auto p-4 sm:p-6 flex items-start sm:items-center justify-center">
+    <div class="w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden my-auto">
+      <div class="bg-iit-maroon px-6 py-5 text-white flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-iit-gold text-iit-maroon font-black text-lg flex items-center justify-center shadow">AL</div>
+        <div>
+          <h1 class="text-lg font-extrabold leading-tight">MSU-IIT Aralync</h1>
+          <p class="text-[11px] text-red-100">Find real study buddies & groups across all 7 colleges</p>
+        </div>
+      </div>
+
+      <div class="p-6">
+        <!-- Auth Tabs -->
+        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-2xl mb-4">
+          <button type="button" id="tab-register" onclick="window.switchAuthTab('register')" class="py-2 rounded-xl text-xs font-bold bg-white text-iit-maroon shadow-sm transition">Register</button>
+          <button type="button" id="tab-login" onclick="window.switchAuthTab('login')" class="py-2 rounded-xl text-xs font-bold text-slate-500 hover:text-slate-800 transition">Log In</button>
+        </div>
+
+        <div id="auth-error" class="hidden mb-3 px-3.5 py-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold"></div>
+
+        <!-- REGISTER FORM -->
+        <form id="register-form" onsubmit="window.handleRegister(event)" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-slate-700 mb-1" for="reg-email">Email *</label>
+              <input id="reg-email" type="email" required autocomplete="email" placeholder="you@example.com" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-iit-maroon" />
+              <p class="text-[10px] text-slate-400 mt-0.5">You will log in with this email. It is never shown to other students.</p>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">School ID *</label>
+              <input id="reg-id" type="text" required placeholder="2026-0936" pattern="\d{4}-\d{4}" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-iit-maroon" />
+              <p class="text-[10px] text-slate-400 mt-0.5">Format: XXXX-XXXX</p>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Display Name <span class="text-slate-400 font-normal">(Optional)</span></label>
+              <input id="reg-name" type="text" maxlength="32" placeholder="e.g. Mark" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-iit-maroon" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Password *</label>
+              <div class="relative">
+                <input id="reg-pass" type="password" required minlength="6" placeholder="Min. 6 characters" class="w-full rounded-xl border border-slate-200 pl-3 pr-9 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-iit-maroon" />
+                <button type="button" onclick="window.togglePassVisibility('reg-pass', this)" aria-label="Show password" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"></button>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Confirm Password *</label>
+              <div class="relative">
+                <input id="reg-pass-confirm" type="password" required minlength="6" placeholder="Re-type password" class="w-full rounded-xl border border-slate-200 pl-3 pr-9 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-iit-maroon" />
+                <button type="button" onclick="window.togglePassVisibility('reg-pass-confirm', this)" aria-label="Show confirm password" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">MSU-IIT College *</label>
+              <select id="reg-college" required onchange="window.populateCourseDropdown('reg-college','reg-course','reg-major')" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-iit-maroon">
+                <option value="CCS">College of Computer Studies (CCS)</option>
+                <option value="COE">College of Engineering (COE)</option>
+                <option value="CSM">College of Science & Mathematics (CSM)</option>
+                <option value="CEBA">College of Economics, Business & Accountancy (CEBA)</option>
+                <option value="CASS">College of Arts & Social Sciences (CASS)</option>
+                <option value="CED">College of Education (CED)</option>
+                <option value="CON">College of Nursing (CON)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Year Level *</label>
+              <select id="reg-year" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-iit-maroon">
+                <option value="1st Year">1st Year</option>
+                <option value="2nd Year">2nd Year</option>
+                <option value="3rd Year">3rd Year</option>
+                <option value="4th Year">4th Year</option>
+                <option value="5th Year+">5th Year+</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Program / Course *</label>
+              <select id="reg-course" required onchange="window.populateMajorDropdown('reg-college','reg-course','reg-major')" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-iit-maroon"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Major / Specialization *</label>
+              <select id="reg-major" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-iit-maroon"></select>
+            </div>
+          </div>
+
+          <!-- Likings / Favourites Picker -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Likings / Favourites <span class="text-slate-400 font-normal">(Optional • Tap to add)</span></label>
+            <div id="reg-likes-choices" class="flex flex-wrap gap-1.5 mb-2">
+              <button type="button" onclick="window.toggleLikeChip('Anime')" data-like="Anime" class="like-choice px-2.5 py-1 rounded-full bg-slate-100 hover:bg-amber-100 text-[11px] font-semibold text-slate-600 transition">+ Anime</button>
+              <button type="button" onclick="window.toggleLikeChip('Coffee')" data-like="Coffee" class="like-choice px-2.5 py-1 rounded-full bg-slate-100 hover:bg-amber-100 text-[11px] font-semibold text-slate-600 transition">+ Coffee</button>
+              <button type="button" onclick="window.toggleLikeChip('Tea')" data-like="Tea" class="like-choice px-2.5 py-1 rounded-full bg-slate-100 hover:bg-amber-100 text-[11px] font-semibold text-slate-600 transition">+ Tea</button>
+              <button type="button" onclick="window.toggleLikeChip('Lo-fi')" data-like="Lo-fi" class="like-choice px-2.5 py-1 rounded-full bg-slate-100 hover:bg-amber-100 text-[11px] font-semibold text-slate-600 transition">+ Lo-fi</button>
+              <button type="button" onclick="window.toggleLikeChip('Music')" data-like="Music" class="like-choice px-2.5 py-1 rounded-full bg-slate-100 hover:bg-amber-100 text-[11px] font-semibold text-slate-600 transition">+ Music</button>
+              <button type="button" onclick="window.toggleLikeChip('Gaming')" data-like="Gaming" class="like-choice px-2.5 py-1 rounded-full bg-slate-100 hover:bg-amber-100 text-[11px] font-semibold text-slate-600 transition">+ Gaming</button>
+              <button type="button" onclick="window.toggleLikeChip('Reading')" data-like="Reading" class="like-choice px-2.5 py-1 rounded-full bg-slate-100 hover:bg-amber-100 text-[11px] font-semibold text-slate-600 transition">+ Reading</button>
+              <button type="button" onclick="window.toggleLikeChip('K-Drama')" data-like="K-Drama" class="like-choice px-2.5 py-1 rounded-full bg-slate-100 hover:bg-amber-100 text-[11px] font-semibold text-slate-600 transition">+ K-Drama</button>
+              <button type="button" onclick="window.toggleLikeChip('Movies')" data-like="Movies" class="like-choice px-2.5 py-1 rounded-full bg-slate-100 hover:bg-amber-100 text-[11px] font-semibold text-slate-600 transition">+ Movies</button>
+              <button type="button" onclick="window.toggleLikeChip('Gym')" data-like="Gym" class="like-choice px-2.5 py-1 rounded-full bg-slate-100 hover:bg-amber-100 text-[11px] font-semibold text-slate-600 transition">+ Gym</button>
+              <button type="button" onclick="window.toggleLikeChip('Sports')" data-like="Sports" class="like-choice px-2.5 py-1 rounded-full bg-slate-100 hover:bg-amber-100 text-[11px] font-semibold text-slate-600 transition">+ Sports</button>
+              <button type="button" onclick="window.toggleLikeChip('Art')" data-like="Art" class="like-choice px-2.5 py-1 rounded-full bg-slate-100 hover:bg-amber-100 text-[11px] font-semibold text-slate-600 transition">+ Art</button>
+              <button type="button" onclick="window.toggleLikeChip('Photography')" data-like="Photography" class="like-choice px-2.5 py-1 rounded-full bg-slate-100 hover:bg-amber-100 text-[11px] font-semibold text-slate-600 transition">+ Photography</button>
+              <button type="button" onclick="window.toggleLikeChip('Night Owl')" data-like="Night Owl" class="like-choice px-2.5 py-1 rounded-full bg-slate-100 hover:bg-amber-100 text-[11px] font-semibold text-slate-600 transition">+ Night Owl</button>
+              <button type="button" onclick="window.toggleLikeChip('Tech')" data-like="Tech" class="like-choice px-2.5 py-1 rounded-full bg-slate-100 hover:bg-amber-100 text-[11px] font-semibold text-slate-600 transition">+ Tech</button>
+              <button type="button" id="like-others-btn" onclick="window.toggleOtherLikeInput()" class="px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-[11px] font-bold text-amber-800 transition">+ Others</button>
+            </div>
+            <div id="reg-likes-other-wrap" class="hidden flex items-center gap-2 mb-2">
+              <input id="reg-likes-other-input" type="text" maxlength="30" placeholder="Type your unique liking..." onkeydown="if(event.key==='Enter'){event.preventDefault();window.addOtherLike();}" class="flex-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-iit-maroon" />
+              <button type="button" onclick="window.addOtherLike()" class="px-3 py-1.5 rounded-xl bg-iit-maroon hover:bg-iit-dark text-white text-xs font-bold transition">Add</button>
+            </div>
+            <div id="reg-likes-selected-box" class="min-h-[42px] rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] text-slate-400">Your selected likings / favourites will appear here...</span>
+            </div>
+            <input id="reg-likes" type="hidden" value="" />
+          </div>
+
+          <button type="submit" id="btn-register" class="w-full py-2.5 rounded-xl bg-iit-maroon hover:bg-iit-dark text-white text-sm font-extrabold shadow-md transition">Create Account & Enter</button>
+        </form>
+
+        <!-- LOGIN FORM -->
+        <form id="login-form" onsubmit="window.handleLogin(event)" class="hidden space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1" for="login-email">Email *</label>
+            <input id="login-email" type="email" required autocomplete="email" placeholder="you@example.com" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-iit-maroon" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Password *</label>
+            <div class="relative">
+              <input id="login-pass" type="password" required placeholder="Enter your password" class="w-full rounded-xl border border-slate-200 pl-3 pr-9 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-iit-maroon" />
+              <button type="button" onclick="window.togglePassVisibility('login-pass', this)" aria-label="Show password" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"></button>
+            </div>
+          </div>
+          <div class="text-right -mt-1"><button type="button" data-a="forgot" class="text-[11px] font-bold text-iit-maroon hover:underline">Forgot password?</button></div>
+          <button type="submit" id="btn-login" class="w-full py-2.5 rounded-xl bg-iit-maroon hover:bg-iit-dark text-white text-sm font-extrabold shadow-md transition">Log In</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP SHELL -->
+  <div id="app-shell" class="hidden flex-1 flex flex-col h-app overflow-hidden">
+    <header class="shrink-0 bg-iit-maroon text-white px-4 py-2.5 shadow-md flex flex-wrap items-center justify-between gap-x-3 gap-y-2" style="padding-top:max(.625rem,env(safe-area-inset-top))">
+      <div class="flex items-center gap-2.5 min-w-0 flex-1 md:flex-none">
+        <div class="w-9 h-9 rounded-xl bg-iit-gold text-iit-maroon font-black text-sm flex items-center justify-center shadow shrink-0">AL</div>
+        <div class="min-w-0"><div class="font-extrabold text-sm leading-tight truncate">MSU-IIT Aralync</div><div class="text-[10px] text-red-100 truncate" id="nav-user-subtitle">BuddySpot Campus</div></div>
+      </div>
+      <button data-a="logout" class="md:hidden shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-iit-gold text-iit-maroon whitespace-nowrap">Log Out</button>
+      <nav class="flex items-center gap-1 overflow-x-auto w-full md:w-auto order-last md:order-none" aria-label="Main">
+        <button id="nav-home" data-a="nav" data-v="home" class="px-3 py-1.5 rounded-xl text-xs font-bold hover:bg-white/20 transition">Home</button>
+        <button id="nav-discover" data-a="nav" data-v="discover" class="px-3 py-1.5 rounded-xl text-xs font-bold hover:bg-white/20 transition whitespace-nowrap">Discover <span id="badge-d" class="hidden ml-1 px-1.5 rounded-full bg-iit-gold text-iit-maroon"></span></button>
+        <button id="nav-chats" data-a="nav" data-v="chats" class="px-3 py-1.5 rounded-xl text-xs font-bold hover:bg-white/20 transition">Chats <span id="badge" class="hidden ml-1 px-1.5 rounded-full bg-iit-gold text-iit-maroon"></span></button>
+        <button id="nav-spots" data-a="nav" data-v="spots" class="px-3 py-1.5 rounded-xl text-xs font-bold hover:bg-white/20 transition whitespace-nowrap">Campus Spots</button>
+        <button id="nav-profile" data-a="nav" data-v="profile" class="px-3 py-1.5 rounded-xl text-xs font-bold hover:bg-white/20 transition">Profile</button>
+        <button id="nav-admin" data-a="nav" data-v="admin" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold hover:bg-white/20 transition">Admin</button>
+        <button id="nav-avatar" data-a="nav" data-v="profile" aria-label="My profile" class="hidden md:block rounded-full shrink-0"></button>
+        <button data-a="logout" class="hidden md:block px-3 py-1.5 rounded-xl text-xs font-bold bg-iit-gold text-iit-maroon hover:bg-iit-goldDark transition whitespace-nowrap">Log Out</button>
+      </nav>
+    </header>
+    <div id="notif-bar" class="hidden shrink-0 bg-blue-50 text-blue-900 text-xs px-3 py-1.5 flex items-center justify-center gap-2 flex-wrap"><span>Get a notification when someone messages you.</span><button data-a="notifOn" class="px-2.5 py-1 rounded-lg bg-iit-maroon text-white font-bold">Turn on notifications</button><button data-a="notifOff" class="px-2 py-1 rounded-lg border border-blue-300 font-bold">Not now</button></div>
+    <main id="main-content" class="flex-1 min-h-0 overflow-y-auto p-4 pb-20 md:pb-4 max-w-6xl w-full mx-auto"></main>
+  </div>
+  <div id="modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"><div id="modal-box" role="dialog" aria-modal="true" class="bg-white rounded-2xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5"></div></div>
+
+  <!-- CORE UI HELPERS (Course data and form helpers) -->
+  <script>
+    (function () {
+      window.EYE_SVG = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/><circle cx="12" cy="12" r="3"/></svg>';
+      window.EYE_OFF_SVG = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88L6.59 6.59m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>';
+
+      window.PROGRAMS_BY_COLLEGE = {
+        CCS: {
+          'BS Information Technology': ['Network Systems', 'Web & Mobile Development', 'Database Systems', 'General / None'],
+          'BS Computer Science': ['Artificial Intelligence', 'Software Engineering', 'Data Science', 'General / None'],
+          'BS Information Systems': ['Enterprise Systems', 'Business Analytics', 'General / None'],
+          'BS Computer Applications': ['Embedded Systems', 'IoT Systems', 'General / None'],
+        },
+        COE: {
+          'BS Civil Engineering': ['Structural Engineering', 'Geotechnical', 'Transportation', 'General / None'],
+          'BS Electrical Engineering': ['Power Systems', 'Electronics', 'General / None'],
+          'BS Mechanical Engineering': ['Thermal Science', 'Manufacturing', 'General / None'],
+          'BS Chemical Engineering': ['Process Engineering', 'Environmental', 'General / None'],
+          'BS Electronics Engineering': ['Communications', 'Microelectronics', 'General / None'],
+        },
+        CSM: {
+          'BS Mathematics': ['Pure Mathematics', 'Applied Mathematics', 'General / None'],
+          'BS Physics': ['Theoretical Physics', 'Applied Physics', 'General / None'],
+          'BS Chemistry': ['Organic Chemistry', 'Analytical Chemistry', 'General / None'],
+          'BS Biology': ['Botany', 'Zoology', 'Microbiology', 'General / None'],
+          'BS Statistics': ['General / None'],
+        },
+        CEBA: {
+          'BS Accountancy': ['General / None'],
+          'BS Economics': ['Development Economics', 'Financial Economics', 'General / None'],
+          'BS Business Administration': ['Marketing Management', 'Financial Management', 'Business Economics'],
+          'BS Hospitality Management': ['General / None'],
+        },
+        CASS: {
+          'BA Psychology': ['Clinical Track', 'Industrial Track', 'General / None'],
+          'BA English Language Studies': ['General / None'],
+          'BA History': ['General / None'],
+          'BA Political Science': ['General / None'],
+          'BA Sociology': ['General / None'],
+        },
+        CED: {
+          'Bachelor of Secondary Education': ['Mathematics', 'Science', 'English', 'Filipino'],
+          'Bachelor of Elementary Education': ['General Education'],
+          'Bachelor of Technology & Livelihood Education': ['ICT', 'Home Economics'],
+        },
+        CON: {
+          'BS Nursing': ['General / None'],
+        }
+      };
+
+      function esc(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+      }
+
+      window.populateCourseDropdown = function (collegeId, courseId, majorId) {
+        var col = (document.getElementById(collegeId) && document.getElementById(collegeId).value) || 'CCS';
+        var courseEl = document.getElementById(courseId);
+        if (!courseEl) return;
+        var map = window.PROGRAMS_BY_COLLEGE[col] || window.PROGRAMS_BY_COLLEGE.CCS;
+        var courses = Object.keys(map);
+        courseEl.innerHTML = courses.map(function (c) {
+          return '<option value="' + esc(c) + '">' + esc(c) + '</option>';
+        }).join('');
+        window.populateMajorDropdown(collegeId, courseId, majorId);
+      };
+
+      window.populateMajorDropdown = function (collegeId, courseId, majorId) {
+        var col = (document.getElementById(collegeId) && document.getElementById(collegeId).value) || 'CCS';
+        var course = document.getElementById(courseId) && document.getElementById(courseId).value;
+        var majorEl = document.getElementById(majorId);
+        if (!majorEl) return;
+        var majors = (window.PROGRAMS_BY_COLLEGE[col] && window.PROGRAMS_BY_COLLEGE[col][course]) || ['General / None'];
+        majorEl.innerHTML = majors.map(function (m) {
+          return '<option value="' + esc(m) + '">' + esc(m) + '</option>';
+        }).join('');
+      };
+
+      window.togglePassVisibility = function (inputId, btn) {
+        var input = document.getElementById(inputId);
+        if (!input || !btn) return;
+        var isHidden = input.type === 'password';
+        input.type = isHidden ? 'text' : 'password';
+        btn.innerHTML = isHidden ? window.EYE_OFF_SVG : window.EYE_SVG;
+      };
+
+      window.selectedRegLikes = new Set();
+      window.renderSelectedRegLikes = function () {
+        var box = document.getElementById('reg-likes-selected-box');
+        var hidden = document.getElementById('reg-likes');
+        if (!box || !hidden) return;
+        var arr = Array.from(window.selectedRegLikes);
+        hidden.value = arr.join(', ');
+        if (arr.length === 0) {
+          box.innerHTML = '<span class="text-[11px] text-slate-400">Your selected likings / favourites will appear here...</span>';
+        } else {
+          box.innerHTML = arr.map(function (item) {
+            var safe = esc(item).replace(/'/g, "\\'");
+            return '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-iit-maroon text-white text-[11px] font-semibold">'
+              + esc(item)
+              + ' <button type="button" onclick="window.removeRegLike(\'' + safe + '\')" class="text-red-200 hover:text-white leading-none font-bold">&times;</button></span>';
+          }).join('');
+        }
+        document.querySelectorAll('#reg-likes-choices .like-choice').forEach(function (btn) {
+          var val = btn.getAttribute('data-like');
+          var active = window.selectedRegLikes.has(val);
+          btn.className = active
+            ? 'like-choice px-2.5 py-1 rounded-full bg-iit-maroon text-white text-[11px] font-semibold transition'
+            : 'like-choice px-2.5 py-1 rounded-full bg-slate-100 hover:bg-amber-100 text-[11px] font-semibold text-slate-600 transition';
+        });
+      };
+
+      window.toggleLikeChip = function (chip) {
+        if (window.selectedRegLikes.has(chip)) window.selectedRegLikes.delete(chip);
+        else window.selectedRegLikes.add(chip);
+        window.renderSelectedRegLikes();
+      };
+      window.removeRegLike = function (chip) {
+        window.selectedRegLikes.delete(chip);
+        window.renderSelectedRegLikes();
+      };
+      window.toggleOtherLikeInput = function () {
+        var wrap = document.getElementById('reg-likes-other-wrap');
+        var input = document.getElementById('reg-likes-other-input');
+        if (!wrap) return;
+        wrap.classList.toggle('hidden');
+        if (!wrap.classList.contains('hidden') && input) input.focus();
+      };
+      window.addOtherLike = function () {
+        var input = document.getElementById('reg-likes-other-input');
+        if (!input) return;
+        var clean = String(input.value || '').trim();
+        if (!clean) return;
+        window.selectedRegLikes.add(clean);
+        input.value = '';
+        window.renderSelectedRegLikes();
+        input.focus();
+      };
+
+      window.switchAuthTab = function (tab) {
+        var err = document.getElementById('auth-error');
+        if (err) { err.classList.add('hidden'); err.textContent = ''; }
+        var isReg = tab === 'register';
+        document.getElementById('register-form')?.classList.toggle('hidden', !isReg);
+        document.getElementById('login-form')?.classList.toggle('hidden', isReg);
+        var tabReg = document.getElementById('tab-register');
+        var tabLog = document.getElementById('tab-login');
+        if (tabReg) tabReg.className = isReg
+          ? 'py-2 rounded-xl text-xs font-bold bg-white text-iit-maroon shadow-sm transition'
+          : 'py-2 rounded-xl text-xs font-bold text-slate-500 hover:text-slate-800 transition';
+        if (tabLog) tabLog.className = !isReg
+          ? 'py-2 rounded-xl text-xs font-bold bg-white text-iit-maroon shadow-sm transition'
+          : 'py-2 rounded-xl text-xs font-bold text-slate-500 hover:text-slate-800 transition';
+        if (isReg) window.populateCourseDropdown('reg-college', 'reg-course', 'reg-major');
+      };
+
+      // Initialize eye icons & dropdowns immediately on load
+      document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('#auth-screen button[aria-label^="Show"]').forEach(function (btn) {
+          btn.innerHTML = window.EYE_SVG;
+        });
+        window.populateCourseDropdown('reg-college', 'reg-course', 'reg-major');
+      });
+
+      // FAILSAFE: Always dismiss loading screen even if opened locally (file://)
+      setTimeout(function () {
+        var loader = document.getElementById('loading-screen');
+        var auth = document.getElementById('auth-screen');
+        var shell = document.getElementById('app-shell');
+        if (loader && !loader.classList.contains('hidden')) {
+          loader.classList.add('hidden');
+          if (shell && shell.classList.contains('hidden') && auth) {
+            auth.classList.remove('hidden');
+          }
+        }
+      }, 1500);
+    })();
+  </script>
+
+  <script>
+(() => {
+const $=(s,r=document)=>r.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const VIBES=["Quiet Pomodoro","Exam cramming","Problem-set walkthrough","Flashcard quizzing"],AV=["Morning","Afternoon","Evening","Late night"],TAGS=["Feeling good","A bit stressed","Overwhelmed, need accountability"],NOISE=["Silent","Low Chatter","Collaborative"],COLS=["CCS","COE","CSM","CEBA","CASS","CED","CON"],YRS=["1st Year","2nd Year","3rd Year","4th Year","5th Year+"];
+const Z={lib:["Main Library",20,20,200,110],ccs:["CCS Building",240,20,180,110],coe:["COE Building",440,20,160,110],csm:["CSM Building",20,160,170,100],ceba:["CEBA Building",210,160,210,100],cass:["CASS Building",440,160,160,100],ced:["CED Building",20,300,170,100],con:["CON Building",210,300,210,100],ids:["IDS Hinaplanon",440,300,160,100]};
+const INP="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-iit-maroon",BTN="px-3 py-1.5 rounded-xl bg-iit-maroon hover:bg-iit-dark text-white text-xs font-bold transition",BTN2="px-3 py-1.5 rounded-xl border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-700 transition",CARD="bg-white rounded-2xl shadow-sm border border-slate-200 p-4",PILL="inline-block px-2 py-0.5 rounded-full bg-slate-100 text-[11px] font-semibold text-slate-600 mr-1 mb-1",LBL="block text-xs font-bold text-slate-700 mb-1",ERR="text-[11px] text-red-600 font-semibold min-h-[1em]";
+const VIEWS=["home","discover","chats","spots","profile","admin"],startView=()=>{const h=location.hash.slice(1);return VIEWS.includes(h)?h:"home"}; // the open tab lives in the URL (#chats) so a refresh keeps it
+let unr=0,prevUnr={},mobChat=false,epoch=0,sending=false,pq=Promise.resolve(),me=null,view=startView(),active=null,F={q:"",vibe:"",avail:"",college:"",passed:false},SF={noise:"",outlets:false,wifi:0,cap:"",open:"",zone:""},inc=0,lastId=0,timerEnd=0,askFn=null,MT=[],GT=[],INV=[],gid=null,gmem=[],gOwner=null,prevInv=0,GMAX=5,gMax=5,gOpen=false,pc=0,pollReady=false,swReg=null,admTab="reports",admRep="open",admQ="",lastTyp=0;
+const cpath=()=>gid?"/group/"+gid:"/chat/"+active,gav=(g,s=32)=>`<span aria-hidden="true" class="rounded-full shrink-0 inline-flex items-center justify-center font-extrabold text-white bg-iit-maroon" style="width:${s}px;height:${s}px;font-size:${Math.round(s*.42)}px">${esc(g.name.slice(0,1).toUpperCase())}</span>`;
+const opts=(a,v,any)=>(any?`<option value="">${any}</option>`:"")+a.map(x=>`<option${x===v?" selected":""}>${esc(x)}</option>`).join("");
+async function api(m,u,b){let r;try{r=await fetch("/api"+u,{method:m,headers:{"Content-Type":"application/json"},body:b?JSON.stringify(b):undefined})}catch{throw Object.assign(new Error(location.protocol==="file:"?"This page was opened as a file. Run \"node server.js\" and open http://localhost:3000 in your browser instead.":"Cannot reach the server. Make sure \"node server.js\" is still running."),{status:0})}const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.error||"Something went wrong."),{status:r.status,data:d});return d}
+function toast(m,err){const t=$("#toast");t.textContent=m;t.className="fixed top-4 right-4 z-[60] px-4 py-2.5 rounded-xl text-white text-xs font-semibold shadow-lg "+(err?"bg-red-700":"bg-slate-900");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.add("hidden"),3200)}
+const tryit=async(fn,ok)=>{try{const r=await fn();if(ok)toast(ok);return r}catch(e){if(e.status===429&&/same message/.test(e.message))$("#spam-modal").classList.remove("hidden");else toast(e.message,1)}};
+const authErr=m=>{const e=$("#auth-error");e.textContent=m;e.classList.toggle("hidden",!m)};
+const modal=(h,w="max-w-md")=>{$("#modal-box").className="bg-white rounded-2xl shadow-2xl "+w+" w-full max-h-[90vh] overflow-y-auto p-5";$("#modal-box").innerHTML=h;$("#modal").classList.remove("hidden");const f=$("#modal-box input,#modal-box select,#modal-box button");f&&f.focus()},closeModal=()=>$("#modal").classList.add("hidden");
+const confirmD=(t,m,l,fn)=>{askFn=fn;modal(`<h3 class="text-lg font-extrabold">${t}</h3><p class="text-xs text-slate-500 mt-1">${m}</p><div class="flex gap-2 mt-4"><button data-a="ok" class="${BTN}">${l}</button><button data-a="close" class="${BTN2}">Cancel</button></div>`)};
+/* ---- auth ---- */
+function enter(u){me=u;if(view==="admin"&&!u.is_admin)view="home";pollReady=false;pc=0;$("#nav-admin").classList.toggle("hidden",!u.is_admin);notifBar();setTimeout(bgPoll);$("#loading-screen").classList.add("hidden");$("#auth-screen").classList.add("hidden");$("#app-shell").classList.remove("hidden");$("#nav-user-subtitle").textContent=`${u.name}, ${u.college} ${u.year}`;go(view)}
+window.handleRegister=async e=>{e.preventDefault();authErr("");const g=i=>$("#"+i).value,b={school_id:g("reg-id").trim(),email:g("reg-email").trim().toLowerCase(),name:g("reg-name").trim(),password:g("reg-pass"),college:g("reg-college"),year:g("reg-year"),course:g("reg-course"),major:g("reg-major"),likes:[...(window.selectedRegLikes||[])]};
+if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(b.email))return authErr("Please enter a valid email address.");if(!/^\d{4}-\d{4}$/.test(b.school_id))return authErr("Please enter a valid School ID (XXXX-XXXX).");if(b.password.length<6)return authErr("Password must be at least 6 characters.");if(b.password!==g("reg-pass-confirm"))return authErr("Passwords do not match.");
+const btn=$("#btn-register");btn.disabled=true;try{const r=await api("POST","/register",b);if(r.verify)verifyD(r.email);else{enter(r.user);toast("Welcome to Aralync! Set your study vibe in Profile.")}}catch(x){authErr(x.message)}btn.disabled=false};
+window.handleLogin=async e=>{e.preventDefault();authErr("");const btn=$("#btn-login");btn.disabled=true;try{enter((await api("POST","/login",{email:$("#login-email").value.trim().toLowerCase(),password:$("#login-pass").value})).user)}catch(x){if(x.data&&x.data.need_verify)verifyD(x.data.email);else authErr(x.message)}btn.disabled=false};
+async function logout(){try{await api("POST","/logout")}catch{}me=null;view="home";try{history.replaceState(null,"",location.pathname+location.search)}catch{}pollReady=false;$("#nav-admin").classList.add("hidden");$("#notif-bar").classList.add("hidden");unr=0;inc=0;prevUnr={};badge();active=null;gid=null;GT=[];INV=[];MT=[];prevInv=0;$("#app-shell").classList.add("hidden");$("#auth-screen").classList.remove("hidden");window.switchAuthTab("login")}
+function verifyD(email){modal(`<h3 class="text-lg font-extrabold">Verify your email</h3><p class="text-xs text-slate-500 mt-1">We sent a 6-digit code to <strong>${esc(email)}</strong>. Enter it to finish. Check your spam folder too. The code expires in 30 minutes.</p><form data-form="verify" data-email="${esc(email)}" class="mt-3 space-y-2" novalidate><div><label class="${LBL}" for="vf-code">6-digit code</label><input id="vf-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="${INP}"><p id="e-vf-code" class="${ERR}" role="alert"></p></div><div class="flex gap-2"><button class="${BTN}">Verify email</button><button type="button" data-a="vresend" data-email="${esc(email)}" class="${BTN2}">Resend code</button></div></form>`)}
+/* ---- notifications ---- */
+try{if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js").then(r=>{swReg=r}).catch(()=>{})}catch{}
+const canNotify=()=>"Notification"in window;
+function notifBar(){const b=$("#notif-bar");if(!b)return;let off=false;try{off=localStorage.getItem("ss-notif-off")==="1"}catch{}b.classList.toggle("hidden",!(canNotify()&&me&&Notification.permission==="default"&&!off))}
+function notify(title,body,tag){if(!pollReady||!canNotify()||Notification.permission!=="granted"||document.visibilityState==="visible")return;try{const o={body:String(body||"").slice(0,120),tag,renotify:true};if(swReg&&swReg.showNotification)swReg.showNotification(title,o);else new Notification(title,o)}catch{}}
+/* ---- nav ---- */
+function go(v){view=v;try{history.replaceState(null,"","#"+v)}catch{}["home","discover","chats","spots","profile","admin"].forEach(x=>$("#nav-"+x).classList.toggle("bg-white/20",x===v));navAv();const m=$("#main-content");m.className="flex-1 min-h-0 overflow-y-auto p-4 pb-20 md:pb-4 max-w-6xl w-full mx-auto"+(v==="chats"?" flex flex-col":"");m.scrollTop=0;({home:vHome,discover:vDiscover,chats:vChats,spots:vSpots,profile:vProfile,admin:vAdmin}[v])()}
+const COLORS=[];const ini=n=>n.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase()||"?";
+const av=(u,s=40,ring="")=>u.av?`<img src="/api/avatar/${u.id}?v=${u.av}" alt="" width="${s}" height="${s}" class="rounded-full object-cover shrink-0 ${ring}" style="width:${s}px;height:${s}px">`:`<span aria-hidden="true" class="rounded-full shrink-0 inline-flex items-center justify-center font-extrabold text-iit-maroon bg-gradient-to-br from-iit-gold to-amber-300 ${ring}" style="width:${s}px;height:${s}px;font-size:${Math.round(s*.38)}px">${esc(ini(u.name))}</span>`;
+const navAv=()=>{const b=$("#nav-avatar");if(b&&me)b.innerHTML=av(me,32,"ring-2 ring-iit-gold")};
+const badge=()=>{const c=$("#badge"),d=$("#badge-d");c.textContent=unr>99?"99+":unr;c.classList.toggle("hidden",!unr);d.textContent=inc>99?"99+":inc;d.classList.toggle("hidden",!inc);c.setAttribute("aria-label",unr+" unread messages");d.setAttribute("aria-label",inc+" connection requests");document.title=(unr+inc?`(${unr+inc}) `:"")+"MSU-IIT Aralync"};
+const chatVisible=()=>view==="chats"&&document.visibilityState==="visible"&&!!$("#pane")&&$("#pane").offsetWidth>0;
+/* ---- discover ---- */
+function vDiscover(){$("#main-content").innerHTML=`<h1 class="text-xl font-extrabold">Find a study buddy</h1><p class="text-xs text-slate-500">Ranked by program, study vibe, availability and shared interests. Update these in Profile.</p>
+<div class="grid grid-cols-2 sm:grid-cols-5 gap-2 my-3 items-end"><div><label class="${LBL}" for="f-q">Program contains</label><input id="f-q" data-f="q" value="${esc(F.q)}" placeholder="e.g. Computer" class="${INP}"></div>
+<div><label class="${LBL}" for="f-college">College</label><select id="f-college" data-f="college" class="${INP}">${opts(COLS,F.college,"Any")}</select></div>
+<div><label class="${LBL}" for="f-vibe">Study vibe</label><select id="f-vibe" data-f="vibe" class="${INP}">${opts(VIBES,F.vibe,"Any")}</select></div>
+<div><label class="${LBL}" for="f-avail">Availability</label><select id="f-avail" data-f="avail" class="${INP}">${opts(AV,F.avail,"Any")}</select></div>
+<label class="flex items-center gap-1.5 text-xs pb-2"><input type="checkbox" data-f="passed" ${F.passed?"checked":""}> Show passed</label></div><div id="dl" aria-live="polite"></div>`;loadBuddies()}
+async function loadBuddies(){const el=$("#dl");if(!el||view!=="discover")return;const qs=new URLSearchParams({q:F.q,vibe:F.vibe,avail:F.avail,college:F.college,passed:F.passed?1:0});
+try{const L=(await api("GET","/buddies?"+qs)).buddies;el.innerHTML=L.length?`<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">${L.map(b=>{const r=b.rel,st={matched:'<span class="px-2 py-0.5 rounded-full bg-green-100 text-green-800 text-[11px] font-bold">Matched</span>',sent:'<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[11px] font-bold">Pending reply</span>',incoming:'<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">Wants to study with you</span>',passed:'<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[11px] font-bold">Passed</span>'}[r]||"",
+act=r==="matched"?`<button data-a="open" data-link="${b.link}" class="${BTN}">Open chat</button>`:r==="sent"?`<button data-a="pass" data-id="${b.id}" class="${BTN2}">Cancel request</button>`:r==="incoming"?`<button data-a="respond" data-link="${b.link}" data-yes="1" class="${BTN}">Accept</button><button data-a="respond" data-link="${b.link}" class="${BTN2}">Decline</button>`:r==="passed"?`<button data-a="pass" data-id="${b.id}" class="${BTN2}">Undo pass</button>`:`<button data-a="connect" data-id="${b.id}" class="${BTN}">Connect</button><button data-a="pass" data-id="${b.id}" class="${BTN2}">Pass</button>`;
+return`<article class="${CARD} ${r==="matched"?"border-l-4 border-l-green-600":r==="incoming"?"border-l-4 border-l-iit-gold":""}"><div class="flex justify-between gap-2"><div class="flex items-center gap-2 min-w-0">${av(b,40)}<button data-a="view" data-id="${b.id}" class="font-extrabold text-left hover:underline truncate">${esc(b.name)}</button></div>${st}</div><p class="text-xs text-slate-600">${esc(b.course)}, ${esc(b.major)}<br>${esc(b.college)}, ${esc(b.year)}</p>
+<div class="mt-2"><span class="${PILL}">${esc(b.vibe)}</span><span class="${PILL}">${esc(b.avail)}</span><span class="${PILL} !bg-amber-100">${esc(b.tag)}</span>${b.likes.map(l=>`<span class="${PILL}">${esc(l)}</span>`).join("")}</div>
+<div class="h-2 bg-slate-100 rounded-full overflow-hidden my-2" role="img" aria-label="Compatibility ${b.score} percent"><div class="h-full bg-iit-maroon" style="width:${b.score}%"></div></div><p class="text-xs"><strong>${b.score}% compatible</strong> <span class="text-slate-500">${esc(b.why.join(", ")||"No overlap yet")}</span></p><div class="flex gap-2 mt-3 flex-wrap">${act}<button data-a="view" data-id="${b.id}" class="${BTN2}">Profile</button></div></article>`}).join("")}</div>`:`<div class="${CARD} text-center text-sm text-slate-500">${F.q||F.vibe||F.avail||F.college||F.passed?"No buddies match these filters. Clear a filter to see more.":"No other students have joined yet. Share this page with your classmates and they will show up here once they register."}</div>`}catch(e){el.innerHTML=`<p class="text-red-600 text-xs">${esc(e.message)}</p>`}}
+/* ---- chats ---- */
+function setMob(v){mobChat=v;const t=$("#threads"),p=$("#pane"),b=$("#cback");if(!t||!p)return;t.className="min-w-0 min-h-0 overflow-y-auto "+(v?"hidden md:block":"block");p.className=CARD+" !p-3 md:!p-4 flex-1 min-w-0 min-h-0 flex-col "+(v?"flex":"hidden md:flex");if(b)b.classList.toggle("hidden",!v)}
+function vChats(){$("#main-content").innerHTML=`<div class="flex flex-col flex-1 min-h-[26rem]"><div class="flex items-center gap-2 mb-3 shrink-0"><button id="cback" data-a="cback" class="md:hidden ${BTN2}">&larr; Chats</button><h1 class="text-xl font-extrabold">Chats</h1><button data-a="gbrowse" class="${BTN2} ml-auto">Open groups</button><button data-a="newgroup" class="${BTN}">+ New group</button></div><div class="grid grid-cols-[minmax(0,1fr)] md:grid-cols-[240px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-3 flex-1 min-h-0"><div id="threads" role="list" aria-label="Chat threads"></div><section id="pane" aria-label="Conversation"></section></div></div>`;setMob(mobChat);loadThreads(true)}
+function threads(L,G=GT,I=INV){MT=L;GT=G;INV=I;const t=$("#threads");if(!t)return;
+const badgeH=n=>n?`<span aria-label="${n} unread" class="shrink-0 min-w-[1.25rem] text-center px-1.5 rounded-full bg-iit-maroon text-white text-[11px] font-bold">${n>99?"99+":n}</span>`:"",
+row=(on,attrs,icon,title,sub,unread,tag="")=>`<button role="listitem" ${attrs} aria-current="${on}" class="w-full text-left mb-2 p-2.5 rounded-xl border ${on?"border-iit-maroon bg-red-50":"border-slate-200 bg-white"}"><span class="flex items-center gap-2">${icon}<span class="min-w-0 flex-1"><strong class="text-sm block truncate">${esc(title)}${tag}</strong><span class="text-xs ${unread?"text-slate-900 font-bold":"text-slate-500"} block truncate">${esc(sub.slice(0,32)||"No messages yet")}</span></span>${badgeH(unread)}</span></button>`,
+inv=I.map(i=>`<div class="mb-2 p-2.5 rounded-xl border border-amber-300 bg-amber-50"><div class="text-xs"><strong>${esc(i.from.name)}</strong> invited you to the group <strong>${esc(i.name)}</strong> <span class="text-slate-500">(${i.count} of ${i.max||GMAX} people)</span></div><div class="flex gap-1.5 mt-1.5"><button data-a="ginv" data-id="${i.id}" data-yes="1" class="${BTN} !py-1">Join</button><button data-a="ginv" data-id="${i.id}" class="${BTN2} !py-1">Decline</button></div></div>`).join(""),
+items=[...L.map(m=>({ts:m.ts,h:row(!gid&&m.link===active,`data-a="open" data-link="${m.link}"`,av(m.buddy,32),m.buddy.name,m.last,m.unread)})),...G.map(g=>({ts:g.ts,h:row(g.id===gid,`data-a="gopen" data-id="${g.id}"`,gav(g,32),g.name,g.last,g.unread,` <span class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-100 text-[10px] font-semibold text-slate-500 align-middle">${g.open?"Open ":""}${g.members.length}/${g.max||GMAX}</span>`)}))].sort((x,y)=>y.ts-x.ts);
+t.innerHTML=inv+(items.length?items.map(x=>x.h).join(""):`<div class="${CARD} text-center text-sm text-slate-500">No chats yet. Connect with someone in Discover and your chat opens here. Once you have buddies you can also start a group of up to ${GMAX}.</div>`)}
+async function loadThreads(first){const d=await tryit(()=>api("GET","/matches"));if(!d)return;inc=d.incoming;unr=d.unread_total;GMAX=d.max_group||GMAX;badge();threads(d.matches,d.groups,d.invites);
+if(!d.matches.length&&!d.groups.length){$("#threads").className="block";$("#pane").className="hidden";return}
+const valid=gid?d.groups.some(g=>g.id===gid):d.matches.some(m=>m.link===active);
+if(!valid){gid=null;active=null;if(d.matches.length)active=d.matches[0].link;else gid=d.groups[0].id;setMob(false);first=true}
+if(first)gid?openGroup(gid):openChat(active)}
+async function openChat(id){gid=null;active=id;lastId=0;epoch++;threads(MT);const m=MT.find(x=>x.link===id),b=m?m.buddy:{name:"Buddy",course:"",vibe:""},L=`data-link="${id}"`;
+$("#pane").innerHTML=`<div class="flex flex-wrap justify-between gap-2 shrink-0"><div class="flex items-center gap-2 min-w-0">${av(b,36)}<div class="min-w-0"><button data-a="view" data-id="${b.id}" class="font-extrabold hover:underline">${esc(b.name)}</button><p class="text-xs text-slate-500 truncate">${esc(b.course)}, ${esc(b.vibe)}</p></div></div><div class="flex gap-1.5 flex-nowrap overflow-x-auto w-full md:w-auto md:flex-wrap"><button data-a="clear" ${L} class="${BTN2}">Clear</button><button data-a="end" ${L} class="${BTN2}">End session</button><button data-a="reportD" ${L} class="${BTN2}">Report</button><button data-a="blockD" data-id="${b.id}" class="${BTN2}">Block</button><button data-a="unmatch" ${L} class="${BTN2}">Unmatch</button></div></div>
+<div id="tbar" class="hidden mt-2 px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 text-xs font-bold flex justify-between items-center"></div>
+<ul id="msgs" role="log" aria-live="polite" class="my-2 flex-1 min-h-[10rem] overflow-y-auto flex flex-col gap-2"></ul><p id="typing" class="shrink-0 h-4 text-[11px] text-slate-500 italic" aria-live="polite"></p>
+<div class="flex flex-nowrap md:flex-wrap overflow-x-auto gap-1.5 mb-2 shrink-0" role="group" aria-label="Check-in and icebreaker prompts">${[["topic","Share my topic"],["goal","Set 25-minute focus goal"],["cheer","Send encouragement"],["check","Check in"]].map(c=>`<button data-a="ice" data-k="${c[0]}" class="px-2.5 py-1 rounded-full border border-iit-maroon text-iit-maroon text-[11px] font-bold hover:bg-red-50">${c[1]}</button>`).join("")}</div>
+<form data-form="msg" class="flex gap-2 shrink-0" novalidate><input id="msg" maxlength="300" autocomplete="off" aria-label="Message" placeholder="Write a message" class="${INP}"><button class="${BTN}">Send</button></form><p id="e-msg" class="${ERR}" role="alert"></p><p class="text-[10px] text-slate-400">Aralync is for studying. Flirty or sexual messages are blocked, and rude words are hidden.</p>`;await pollChat()}
+async function openGroup(id){gid=id;active=null;lastId=0;epoch++;gmem=[];threads(MT,GT,INV);const g=GT.find(x=>x.id===id)||{name:"Group",members:[]};
+$("#pane").innerHTML=`<div class="flex flex-wrap justify-between gap-2 shrink-0"><div class="flex items-center gap-2 min-w-0">${gav(g,36)}<div class="min-w-0"><button data-a="ginfo" class="font-extrabold hover:underline truncate max-w-full block">${esc(g.name)}</button><p id="gsub" class="text-xs text-slate-500 truncate">${g.members.length} of ${g.max||GMAX} people</p></div></div><div class="flex gap-1.5 flex-nowrap overflow-x-auto w-full md:w-auto md:flex-wrap"><button data-a="ginfo" class="${BTN2}">Members</button><button data-a="end" class="${BTN2}">End session</button><button data-a="gleaveD" class="${BTN2}">Leave</button></div></div>
+<div id="tbar" class="hidden mt-2 px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 text-xs font-bold flex justify-between items-center"></div>
+<ul id="msgs" role="log" aria-live="polite" class="my-2 flex-1 min-h-[10rem] overflow-y-auto flex flex-col gap-2"></ul><p id="typing" class="shrink-0 h-4 text-[11px] text-slate-500 italic" aria-live="polite"></p>
+<div class="flex flex-nowrap md:flex-wrap overflow-x-auto gap-1.5 mb-2 shrink-0" role="group" aria-label="Check-in and icebreaker prompts">${[["topic","Share my topic"],["goal","Set 25-minute focus goal"],["cheer","Send encouragement"],["check","Check in"]].map(c=>`<button data-a="ice" data-k="${c[0]}" class="px-2.5 py-1 rounded-full border border-iit-maroon text-iit-maroon text-[11px] font-bold hover:bg-red-50">${c[1]}</button>`).join("")}</div>
+<form data-form="msg" class="flex gap-2 shrink-0" novalidate><input id="msg" maxlength="300" autocomplete="off" aria-label="Message" placeholder="Write a message to the group" class="${INP}"><button class="${BTN}">Send</button></form><p id="e-msg" class="${ERR}" role="alert"></p><p class="text-[10px] text-slate-400">Aralync is for studying. Flirty or sexual messages are blocked, and rude words are hidden.</p>`;await pollChat()}
+const msgH=m=>{if(m.kind==="sys")return`<li data-mid="${m.id}" class="self-center text-[11px] text-slate-500">${esc(m.body)}</li>`;const cls=`max-w-[80%] px-3 py-1.5 rounded-2xl text-sm ${m.mine?"self-end bg-iit-maroon text-white":"self-start bg-slate-100"}`;
+if(m.deleted)return`<li data-mid="${m.id}" data-mine="${m.mine?1:0}" data-del="1" class="${cls} italic opacity-70">Message deleted</li>`;
+const body=m.kind==="spot"?`<div class="bg-white text-slate-900 rounded-lg p-2 text-xs"><strong>${esc(m.body)}</strong><br>${m.spot?esc((Z[m.spot.zone]||[""])[0])+", "+esc(m.spot.noise):""}</div>`:esc(m.body),canDel=m.mine||(gid&&gOwner===me.id);
+return`<li data-mid="${m.id}" data-mine="${m.mine?1:0}" class="${cls}">${m.name&&!m.mine?`<span class="block text-[11px] font-bold text-iit-maroon">${esc(m.name)}</span>`:""}${body}<div class="flex items-center gap-2 text-[10px] opacity-70"><time>${new Date(m.ts).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}</time>${canDel?`<button data-a="delmsg" data-mid="${m.id}" aria-label="Delete message" class="underline hover:opacity-100">Delete</button>`:""}</div></li>`};
+// Seen markers, deleted messages and the typing line, refreshed on every poll.
+function decorate(d,el){if(d.deleted)for(const mid of d.deleted){const li=el.querySelector(`[data-mid="${mid}"]`);if(li&&!li.dataset.del){li.dataset.del="1";li.classList.add("italic","opacity-70");li.textContent="Message deleted"}}
+el.querySelectorAll(".seen-tag").forEach(x=>x.remove());const mine=[...el.querySelectorAll('li[data-mine="1"]:not([data-del])')],last=mine[mine.length-1];
+if(last){const mid=+last.dataset.mid;let txt="";if(d.seen_upto!==undefined){if(d.seen_upto>=mid)txt="Seen"}else if(d.reads&&d.reads.length){const who=d.reads.filter(r=>r.read_id>=mid).map(r=>(gmem.find(x=>x.id===r.id)||{}).name).filter(Boolean);if(who.length)txt=who.length===d.reads.length&&who.length>1?"Seen by everyone":"Seen by "+who.join(", ")}
+if(txt)last.insertAdjacentHTML("afterend",`<li class="seen-tag self-end text-[10px] text-slate-400 -mt-1">${esc(txt)}</li>`)}
+const ty=$("#typing");if(ty){const n=d.typing||[];ty.textContent=n.length?(n.length===1?n[0]+" is typing…":n.slice(0,2).join(" and ")+(n.length>2?" and others":"")+" are typing…"):""}}
+function typePing(){if(Date.now()-lastTyp<2500||!(gid||active))return;lastTyp=Date.now();fetch("/api"+cpath()+"/typing",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}).catch(()=>{})}
+const pollChat=()=>(pq=pq.then(doPoll,doPoll));
+async function doPoll(){const id=gid||active,ep=epoch;if(!id||!$("#msgs"))return;try{const d=await api("GET",`${cpath()}?after=${lastId}&read=${chatVisible()?1:0}`);if(ep!==epoch)return;const el=$("#msgs");if(!el)return;
+if(d.group){gmem=d.members;gOwner=d.group.owner;gMax=d.group.max||GMAX;gOpen=!!d.group.open;const sb=$("#gsub");if(sb){const j=gmem.filter(x=>x.status==="joined").length,iv=gmem.length-j;sb.textContent=(gOpen?"Open group, ":"")+`${j} of ${gMax} people`+(iv?`, ${iv} invited`:"")}}
+const fresh=d.messages.filter(m=>!el.querySelector(`[data-mid="${m.id}"]`));if(fresh.length){const bottom=el.scrollHeight-el.scrollTop-el.clientHeight<80||!lastId;const ph=$("#ph");if(ph)ph.remove();el.insertAdjacentHTML("beforeend",fresh.map(msgH).join(""));if(bottom)el.scrollTop=el.scrollHeight}
+if(d.messages.length)lastId=Math.max(lastId,d.messages[d.messages.length-1].id);else if(!lastId&&!el.children.length)el.innerHTML='<li id="ph" class="self-center text-xs text-slate-400">Say hi or use a prompt below.</li>';timerEnd=d.timer_end;tick();decorate(d,el)}catch(e){if(e.status===404&&ep===epoch){active=null;gid=null;loadThreads(true)}}}
+function tick(){const t=$("#tbar");if(!t)return;const left=timerEnd-Date.now();if(left>0){const s=Math.ceil(left/1e3);t.classList.remove("hidden");t.innerHTML=`<span>Focus sprint: ${Math.floor(s/60)}:${String(s%60).padStart(2,"0")} left</span><button data-a="tstop" class="${BTN2} !py-0.5">Stop</button>`}else t.classList.add("hidden")}
+setInterval(tick,1000);
+async function send(body,spot){if(sending)return;sending=true;try{const r=await tryit(()=>api("POST",cpath(),spot?{spot}:{body}));if(r)await pollChat();return r}finally{sending=false}}
+/* ---- spots ---- */
+function vSpots(){const f=SF;$("#main-content").innerHTML=`<h1 class="text-xl font-extrabold">Campus study spots</h1><p class="text-xs text-slate-500">Crowd status is simulated from the time of day. Tap a building to filter by it.</p>
+<div class="grid grid-cols-2 sm:grid-cols-5 gap-2 my-3 items-end"><div><label class="${LBL}" for="s-noise">Noise level</label><select id="s-noise" data-s="noise" class="${INP}">${opts(NOISE,f.noise,"Any")}</select></div>
+<div><label class="${LBL}" for="s-wifi">Wi-Fi reliability</label><select id="s-wifi" data-s="wifi" class="${INP}">${[["0","Any"],["2","Good or better"],["3","Excellent"]].map(a=>`<option value="${a[0]}"${+a[0]===f.wifi?" selected":""}>${a[1]}</option>`).join("")}</select></div>
+<div><label class="${LBL}" for="s-cap">Seats for at least</label><input id="s-cap" type="number" min="1" max="200" data-s="cap" value="${esc(f.cap)}" class="${INP}" placeholder="Any"></div>
+<div><label class="${LBL}" for="s-open">Open hours</label><select id="s-open" data-s="open" class="${INP}"><option value="">Any time</option><option value="now"${f.open==="now"?" selected":""}>Open now</option><option value="late"${f.open==="late"?" selected":""}>Open until 10 pm or later</option></select></div>
+<label class="flex items-center gap-1.5 text-xs pb-2"><input type="checkbox" data-s="outlets" ${f.outlets?"checked":""}> Power outlets</label></div>
+<div class="flex gap-2 mb-3"><button data-a="sclear" class="${BTN2}">Clear filters</button><button data-a="addspot" class="${BTN}">Add a spot</button></div>
+<div class="grid md:grid-cols-2 gap-3 items-start"><svg id="map" viewBox="0 0 620 420" role="group" aria-label="Campus map" class="w-full rounded-2xl bg-emerald-50 border border-slate-200"></svg><div id="sl" aria-live="polite"></div></div>`;loadSpots()}
+const SPOTS={};async function loadSpots(){if(view!=="spots")return;const f=SF,qs=new URLSearchParams({zone:f.zone,noise:f.noise,outlets:f.outlets?1:0,wifi:f.wifi,cap:f.cap,open:f.open});
+const d=await tryit(()=>api("GET","/spots?"+qs)),d2=await tryit(()=>api("GET","/spots?"+new URLSearchParams({noise:f.noise,outlets:f.outlets?1:0,wifi:f.wifi,cap:f.cap,open:f.open})));if(!d||!d2||!$("#map"))return;
+$("#map").innerHTML=`<path d="M0 140H620M0 280H620M230 0V420M430 0V420" stroke="#d6dccf" stroke-width="14" fill="none"/>`+Object.entries(Z).map(([k,[n,x,y,w,h]])=>{const c=d2.spots.filter(s=>s.zone===k).length,on=f.zone===k;return`<g tabindex="0" role="button" aria-pressed="${on}" aria-label="${n}, ${c} matching spots" data-a="zone" data-id="${k}" style="cursor:pointer"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${on?"#F5B800":"#fff"}" stroke="#800000" stroke-width="${on?4:2}"/><text x="${x+12}" y="${y+28}" font-size="13" font-weight="700" fill="#5c0000">${n}</text><text x="${x+12}" y="${y+50}" font-size="12" fill="#334155">${c} spot${c===1?"":"s"}</text></g>`}).join("");
+d.spots.forEach(s=>SPOTS[s.id]=s);const cc={ok:"bg-green-100 text-green-800",am:"bg-amber-100 text-amber-900",no:"bg-red-100 text-red-800"};
+$("#sl").innerHTML=d.spots.length?d.spots.map(s=>`<article class="${CARD} mb-2"><h2 class="font-extrabold">${esc(s.name)}</h2><p class="text-xs text-slate-500">${spotWhere(s)}</p><div class="my-1.5"><span class="${PILL} ${cc[s.crowd.c]}">${s.crowd.l}</span><span class="${PILL}">${s.noise}</span><span class="${PILL}">${s.outlets?"Outlets":"No outlets"}</span><span class="${PILL}">Wi-Fi ${s.wifi} of 3</span></div><p class="text-xs text-slate-600">${spotWhen(s)}</p><button data-a="spot" data-id="${s.id}" class="${BTN} mt-2">View details</button></article>`).join(""):`<div class="${CARD} text-center text-sm text-slate-500">No spots match. Clear a filter or add one.</div>`}
+const spotWhere=s=>esc(Z[s.zone][0])+(s.loc?", "+esc(s.loc):""),spotWhen=s=>(s.cap?`Seats ${s.cap}`:"Seats not confirmed")+", "+(s.hours?esc(s.hours):`open ${hr(s.open)} to ${hr(s.close)}`),spotSrc=s=>/^https:\/\//.test(s.src||"")?`<a href="${esc(s.src)}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-iit-maroon underline">Official source</a>`:"";
+const hr=h=>`${h%12||12}${h<12||h===24?" am":" pm"}`;
+async function spotD(id){const sd=await tryit(()=>api("GET","/spots")),s=sd&&sd.spots.find(x=>x.id===id);if(!s)return;const md=await tryit(()=>api("GET","/matches")),ms=md?.matches||[],gs=md?.groups||[];
+modal(`<h3 class="text-lg font-extrabold">${esc(s.name)}</h3><p class="text-xs text-slate-500">${spotWhere(s)}</p><p class="text-xs text-slate-600 mt-1">${spotWhen(s)}</p>${s.info?`<p class="text-xs text-slate-600 mt-2">${esc(s.info)}</p>`:""}${spotSrc(s)}<div class="my-2"><span class="${PILL}">${s.crowd.l} now (simulated)</span><span class="${PILL}">${s.noise}</span><span class="${PILL}">Wi-Fi ${s.wifi} of 3</span><span class="${PILL}">${s.outlets?"Outlets":"No outlets"}</span></div>
+<h4 class="text-xs font-bold mt-2">Amenities</h4><ul class="list-disc pl-5 text-xs">${s.amenities.map(a=>`<li>${esc(a)}</li>`).join("")||"<li>None listed</li>"}</ul><h4 class="text-xs font-bold mt-2">Student tips</h4><ul class="list-disc pl-5 text-xs">${s.tips.map(t=>`<li>${esc(t.body)}${t.name?` <span class="text-slate-400">by ${esc(t.name)}</span>`:""}</li>`).join("")||"<li>No tips yet</li>"}</ul>
+<form data-form="tip" data-id="${id}" class="mt-3" novalidate><label class="${LBL}" for="tip">Add a tip</label><input id="tip" maxlength="140" class="${INP}" placeholder="What should others know?"><p id="e-tip" class="${ERR}" role="alert"></p><button class="${BTN2}">Post tip</button></form>
+<h4 class="text-xs font-bold mt-3">Suggest in chat</h4>${ms.length||gs.length?`<form data-form="share" data-id="${id}" class="flex gap-2 mt-1"><select class="${INP}" aria-label="Chat to send to">${ms.map(m=>`<option value="${m.link}">${esc(m.buddy.name)}</option>`).join("")}${gs.map(g=>`<option value="g${g.id}">Group: ${esc(g.name)}</option>`).join("")}</select><button class="${BTN}">Suggest</button></form>`:`<p class="text-xs text-slate-500">Match with a buddy first, then send this spot to them.</p>`}<div class="flex gap-2 mt-3"><button data-a="close" class="${BTN2}">Close</button>${s.can_delete?`<button data-a="delspot" data-id="${id}" class="px-3 py-1.5 rounded-xl bg-red-700 text-white text-xs font-bold">Delete spot</button>`:""}</div>`)}
+function addSpotD(){modal(`<h3 class="text-lg font-extrabold">Add a campus spot</h3><form data-form="spot" class="space-y-2" novalidate><div><label class="${LBL}" for="n">Name</label><input id="n" maxlength="40" class="${INP}"><p id="e-n" class="${ERR}" role="alert"></p></div>
+<div class="grid grid-cols-2 gap-2"><div><label class="${LBL}" for="z">Building</label><select id="z" class="${INP}">${Object.entries(Z).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join("")}</select></div><div><label class="${LBL}" for="nz">Noise</label><select id="nz" class="${INP}">${opts(NOISE)}</select></div>
+<div><label class="${LBL}" for="wf">Wi-Fi</label><select id="wf" class="${INP}"><option value="1">Fair</option><option value="2" selected>Good</option><option value="3">Excellent</option></select></div><div><label class="${LBL}" for="cp">Seats</label><input id="cp" type="number" min="1" max="200" value="8" class="${INP}"></div>
+<div><label class="${LBL}" for="op">Opens (0 to 23)</label><input id="op" type="number" min="0" max="23" value="8" class="${INP}"></div><div><label class="${LBL}" for="cl">Closes (1 to 24)</label><input id="cl" type="number" min="1" max="24" value="20" class="${INP}"></div></div>
+<p id="e-cp" class="${ERR}" role="alert"></p><label class="${LBL}" for="am">Amenities, comma separated</label><input id="am" maxlength="120" class="${INP}"><label class="flex gap-1.5 text-xs"><input type="checkbox" id="ou"> Power outlets</label><div class="flex gap-2 pt-1"><button class="${BTN}">Save spot</button><button type="button" data-a="close" class="${BTN2}">Cancel</button></div></form>`)}
+/* ---- events ---- */
+function resetD(email){modal(`<h3 class="text-lg font-extrabold">Enter your code</h3><p class="text-xs text-slate-500 mt-1">If <strong>${esc(email)}</strong> is registered, a 6-digit code was sent. Check your inbox and spam folder.</p><form data-form="reset" data-email="${esc(email)}" class="mt-3 space-y-2" novalidate><div><label class="${LBL}" for="rs-code">6-digit code</label><input id="rs-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="${INP}"><p id="e-rs-code" class="${ERR}" role="alert"></p></div><div><label class="${LBL}" for="rs-pass">New password</label><input id="rs-pass" type="password" autocomplete="new-password" class="${INP}"><p id="e-rs-pass" class="${ERR}" role="alert"></p></div><div><label class="${LBL}" for="rs-pass2">Confirm new password</label><input id="rs-pass2" type="password" autocomplete="new-password" class="${INP}"><p id="e-rs-pass2" class="${ERR}" role="alert"></p></div><div class="flex gap-2"><button class="${BTN}">Reset password</button><button type="button" data-a="forgot" class="${BTN2}">Resend code</button></div></form>`)}
+const acts={nav:d=>{if(d.v==="chats")mobChat=false;go(d.v)},cback:()=>setMob(false),forgot(){const v=($("#login-email")||{}).value||"";modal(`<h3 class="text-lg font-extrabold">Reset your password</h3><p class="text-xs text-slate-500 mt-1">Enter the email you registered with. We will send a 6-digit code that expires in 15 minutes.</p><form data-form="forgot" class="mt-3" novalidate><label class="${LBL}" for="fp-email">Email</label><input id="fp-email" type="email" autocomplete="email" value="${esc(v)}" class="${INP}"><p id="e-fp-email" class="${ERR}" role="alert"></p><div class="flex gap-2 mt-2"><button class="${BTN}">Send code</button><button type="button" data-a="close" class="${BTN2}">Cancel</button></div></form>`)},close:closeModal,ok(){const f=askFn;askFn=null;closeModal();f&&f()},logout,
+async connect(d){await tryit(()=>api("POST","/connect",{id:+d.id}),"Request sent");loadBuddies()},async pass(d){await tryit(()=>api("POST","/pass",{id:+d.id}));loadBuddies()},
+async respond(d){await tryit(()=>api("POST","/respond",{link:+d.link,accept:!!d.yes}),d.yes?"Matched!":"Declined");loadBuddies()},
+open(d){gid=null;active=+d.link;mobChat=true;if(view!=="chats")go("chats");else{setMob(true);openChat(active)}},
+unmatch(d){confirmD("Unmatch?","This ends the match and deletes your chat history.","Unmatch",async()=>{await tryit(()=>api("POST","/unmatch",{link:+d.link}),"Unmatched");active=null;view==="chats"?loadThreads(true):loadBuddies()})},
+clear(d){confirmD("Clear chat?","All messages in this thread will be deleted.","Clear chat",async()=>{await tryit(()=>api("DELETE","/chat/"+d.link),"Chat cleared");openChat(active)})},
+async end(){await tryit(()=>api("POST",`${cpath()}/timer`,{on:false}),"Session ended");pollChat()},async tstop(){await tryit(()=>api("POST",`${cpath()}/timer`,{on:false}));pollChat()},
+reportD(d){modal(`<h3 class="text-lg font-extrabold">Report this buddy</h3><form data-form="report" data-link="${d.link}" novalidate><label class="${LBL} mt-2" for="rr">Reason</label><select id="rr" class="${INP}"><option value="">Choose a reason</option><option>Harassment</option><option>Spam</option><option>Asked for personal details</option><option>Other</option></select><p id="e-rr" class="${ERR}" role="alert"></p><div class="flex gap-2 mt-2"><button class="px-3 py-1.5 rounded-xl bg-red-700 text-white text-xs font-bold">Submit report</button><button type="button" data-a="close" class="${BTN2}">Cancel</button></div></form>`)},
+async ice(d){const u=me,x={topic:`Today I’m working on ${u.course} (${u.vibe}).`,goal:"My goal: one 25-minute focus sprint. Join me?",cheer:["You’ve got this. One problem at a time.","Small progress still counts.","Proud of you for showing up."][Math.floor(Math.random()*3)],check:`Quick check-in: I’m feeling “${u.tag.toLowerCase()}”. How about you?`}[d.k];if(d.k==="goal")await tryit(()=>api("POST",`${cpath()}/timer`,{on:true}));await send(x)},
+zone(d){SF.zone=SF.zone===d.id?"":d.id;loadSpots()},sclear(){SF={noise:"",outlets:false,wifi:0,cap:"",open:"",zone:""};vSpots()},spot:d=>spotD(+d.id),addspot:addSpotD,
+reset(){confirmD("Reset demo data?","This deletes your matches, chats and tips.","Reset",async()=>{await tryit(()=>api("POST","/me/reset"),"Demo data reset");inc=0;badge()})}};
+/* ---- group chat actions ---- */
+const pickList=(L,name,max)=>L.map(b=>`<label class="flex items-center gap-2 p-2 rounded-xl border border-slate-200 text-xs"><input type="checkbox" name="${name}" value="${b.id}" data-gpick="${max}">${av(b,28)}<span class="min-w-0 flex-1"><strong class="block truncate">${esc(b.name)}</strong><span class="text-slate-500 block truncate">${esc(b.course)}</span></span></label>`).join("");
+function gPickSync(f){const boxes=[...f.querySelectorAll("[data-gpick]")],max=+(boxes[0]?.dataset.gpick||0),n=boxes.filter(x=>x.checked).length;boxes.forEach(x=>{x.disabled=!x.checked&&n>=max});const c=f.querySelector("[data-gcount]");if(c)c.textContent=`${n} of ${max} selected`}
+Object.assign(acts,{
+newgroup(){modal(`<h3 class="text-lg font-extrabold">New group chat</h3><p class="text-xs text-slate-500 mt-1">An invite-only group has up to ${GMAX} people including you. Only your matched buddies can be invited, and they choose whether to join. An open group can be joined by any student.</p>
+<form data-form="group" class="mt-3 space-y-2" novalidate><div><label class="${LBL}" for="gname">Group name</label><input id="gname" maxlength="40" placeholder="e.g. Calculus finals crew" class="${INP}"><p id="e-gname" class="${ERR}" role="alert"></p></div>
+<label class="flex items-start gap-2 p-2 rounded-xl border border-slate-200 text-xs"><input type="checkbox" id="gopen" class="mt-0.5"><span><strong>Open group</strong><span class="block text-slate-500">Anyone on Aralync can find and join it (up to 15 people). You can still invite buddies.</span></span></label>
+<div class="flex justify-between items-center"><span class="${LBL} !mb-0">Invite buddies</span><span data-gcount class="text-[11px] text-slate-500">0 of ${GMAX-1} selected</span></div>${MT.length?`<div class="space-y-1.5 max-h-56 overflow-y-auto">${pickList(MT.map(m=>m.buddy),"gm",GMAX-1)}</div>`:`<p class="text-xs text-slate-500">You have no buddies yet. You can still start an open group.</p>`}<p id="e-gm" class="${ERR}" role="alert"></p>
+<div class="flex gap-2 pt-1"><button class="${BTN}">Create group</button><button type="button" data-a="close" class="${BTN2}">Cancel</button></div></form>`)},
+async gbrowse(){const d=await tryit(()=>api("GET","/groups/open"));if(!d)return;modal(`<h3 class="text-lg font-extrabold">Open groups</h3><p class="text-xs text-slate-500 mt-1">Any student can join these. Keep it about studying, and report anyone who breaks the rules.</p><div class="mt-3 space-y-2">${d.groups.map(g=>`<div class="flex items-center gap-2 p-2 rounded-xl border border-slate-200">${gav(g,32)}<span class="min-w-0 flex-1"><strong class="text-sm block truncate">${esc(g.name)}</strong><span class="text-xs text-slate-500 block truncate">By ${esc(g.owner.name)}, ${g.count} of ${g.max} people</span></span><button data-a="gjoin" data-id="${g.id}" class="${BTN} !py-1">Join</button></div>`).join("")||`<p class="text-xs text-slate-500">No open groups to join right now. Start one with + New group.</p>`}</div><button data-a="close" class="${BTN2} mt-3">Close</button>`)},
+async gjoin(d){const r=await tryit(()=>api("POST",`/group/${d.id}/join`),"You joined the group");if(r){closeModal();gid=+d.id;active=null;mobChat=true;setMob(true);loadThreads(true)}},
+async vresend(d){await tryit(()=>api("POST","/verify/resend",{email:d.email}),"If that email is waiting for verification, a new code was sent.")},
+notifOn:async()=>{try{const p=await Notification.requestPermission();toast(p==="granted"?"Notifications are on.":"Notifications are blocked. You can allow them in your browser settings.",p!=="granted")}catch{}notifBar()},
+notifOff(){try{localStorage.setItem("ss-notif-off","1")}catch{}$("#notif-bar").classList.add("hidden")},
+delmsg(d){confirmD("Delete message?","It will be removed for everyone in this chat.","Delete",async()=>{await tryit(()=>api("DELETE",`${cpath()}/msg/${d.mid}`),"Message deleted");pollChat()})},
+blockD(d){confirmD("Block this student?","They won't be able to find, message or invite you, and your chat with them will be deleted. You can unblock them later in Edit profile.","Block",async()=>{const r=await tryit(()=>api("POST","/block",{id:+d.id}),"Student blocked");if(!r)return;if(view==="chats")loadThreads(true);else if(view==="discover")loadBuddies();else if(view==="home")vHome();else if(view==="profile")vProfile()})},
+async unblock(d){await tryit(()=>api("POST","/unblock",{id:+d.id}),"Student unblocked");loadBlocks()},
+gopen(d){gid=+d.id;active=null;mobChat=true;setMob(true);openGroup(gid)},
+async ginv(d){const yes=!!d.yes,r=await tryit(()=>api("POST",`/group/${d.id}/respond`,{accept:yes}),yes?"You joined the group":"Invite declined");if(r&&yes){gid=+d.id;active=null;mobChat=true;setMob(true);loadThreads(true)}else loadThreads(false)},
+ginfo(){if(!gid)return;const g=GT.find(x=>x.id===gid),iAmOwner=gOwner===me.id,free=gMax-gmem.length,elig=MT.filter(m=>!gmem.some(x=>x.id===m.buddy.id)).map(m=>m.buddy);
+modal(`<h3 class="text-lg font-extrabold">${esc(g?g.name:"Group")}</h3><p class="text-xs text-slate-500">${gOpen?"Open group. ":"Invite-only. "}${gmem.filter(x=>x.status==="joined").length} joined${gmem.some(x=>x.status==="invited")?`, ${gmem.filter(x=>x.status==="invited").length} invited`:""}. Maximum ${gMax} people.</p>
+${iAmOwner?`<form data-form="gsettings" class="mt-3 space-y-1.5" novalidate><label class="${LBL}" for="gs-name">Group name (only you can change it)</label><div class="flex gap-2"><input id="gs-name" maxlength="40" value="${esc(g?g.name:"")}" class="${INP}"><button class="${BTN}">Save</button></div><p id="e-gs-name" class="${ERR}" role="alert"></p><label class="flex items-center gap-2 text-xs"><input type="checkbox" id="gs-open" ${gOpen?"checked":""}> Open group (anyone can join)</label></form>`:`<p class="text-xs text-slate-500 mt-1">Only the owner can rename this group.</p>`}
+<ul class="mt-3 space-y-1.5">${gmem.map(u=>`<li class="flex items-center gap-2 p-2 rounded-xl border border-slate-200">${av(u,32)}<span class="min-w-0 flex-1"><strong class="text-sm block truncate">${esc(u.name)}${u.id===me.id?" (you)":""}</strong><span class="text-xs text-slate-500 block truncate">${u.owner?"Owner. ":""}${u.status==="invited"?"Invited, not joined yet. ":""}${esc(u.course)}</span></span>${u.id!==me.id?(iAmOwner?`<button data-a="grm" data-u="${u.id}" class="${BTN2} !py-1">Remove</button>`:"")+`<button data-a="grepD" data-u="${u.id}" class="${BTN2} !py-1">Report</button><button data-a="blockD" data-id="${u.id}" class="${BTN2} !py-1">Block</button>`:""}</li>`).join("")}</ul>
+${iAmOwner&&free>0&&elig.length?`<form data-form="ginvite" class="mt-3 space-y-1.5" novalidate><span class="${LBL} !mb-0">Add more people <span data-gcount class="text-slate-500 font-normal">0 of ${free} selected</span></span><div class="space-y-1.5 max-h-40 overflow-y-auto">${pickList(elig,"gi",free)}</div><p id="e-gi" class="${ERR}" role="alert"></p><button class="${BTN}">Send invites</button></form>`:iAmOwner&&free<=0?`<p class="text-xs text-slate-500 mt-3">This group is full.</p>`:""}
+<div class="flex gap-2 mt-4"><button data-a="gleaveD" class="${BTN2}">Leave group</button><button data-a="close" class="${BTN2}">Close</button></div>`)},
+gleaveD(){confirmD("Leave this group?","You will stop receiving its messages. The group stays for everyone else.","Leave",async()=>{const k=gid;await tryit(()=>api("POST",`/group/${k}/leave`),"You left the group");gid=null;active=null;loadThreads(true)})},
+grm(d){const u=gmem.find(x=>x.id===+d.u);confirmD("Remove from group?",`${esc(u?u.name:"This person")} will lose access to this chat.`,"Remove",async()=>{await tryit(()=>api("POST",`/group/${gid}/remove`,{user:+d.u}),"Removed");pollChat()})},
+grepD(d){const u=gmem.find(x=>x.id===+d.u);modal(`<h3 class="text-lg font-extrabold">Report ${esc(u?u.name:"member")}</h3><form data-form="greport" data-u="${d.u}" novalidate><label class="${LBL} mt-2" for="rr">Reason</label><select id="rr" class="${INP}"><option value="">Choose a reason</option><option>Harassment</option><option>Spam</option><option>Asked for personal details</option><option>Inappropriate or sexual messages</option><option>Other</option></select><p id="e-rr" class="${ERR}" role="alert"></p><div class="flex gap-2 mt-2"><button class="px-3 py-1.5 rounded-xl bg-red-700 text-white text-xs font-bold">Submit report</button><button type="button" data-a="close" class="${BTN2}">Cancel</button></div></form>`)}});
+document.addEventListener("change",e=>{if(e.target.dataset&&e.target.dataset.gpick)gPickSync(e.target.closest("form"))});
+/* ---- profile, home, view-others ---- */
+let profTab="overview";
+const relBtns=d=>{const u=d.user,id=`data-id="${u.id}" data-link="${d.link||""}"`,mk=(a,l,c,x="")=>`<button data-a="mact" data-do="${a}" ${id} ${x} class="${c}">${l}</button>`;
+return{matched:mk("open","Open chat",BTN),sent:mk("pass","Cancel request",BTN2),incoming:mk("respond","Accept",BTN,'data-yes="1"')+mk("respond","Decline",BTN2),passed:mk("pass","Undo pass",BTN2),none:mk("connect","Connect",BTN)+mk("pass","Pass",BTN2)}[d.rel]||""};
+function editHTML(){const u=me;return`<div class="space-y-4"><form data-form="prof" class="${CARD} space-y-2" novalidate><p class="text-xs text-slate-500">Your study vibe, availability and interests drive your match scores. Other students can see everything here except your School ID and email. Your login email is <strong>${esc(u.email||"not set")}</strong>.</p>
+<div class="flex items-center gap-3">${av(u,64,"ring-2 ring-iit-gold")}<div class="flex gap-2 flex-wrap items-center"><label class="${BTN2} cursor-pointer focus-within:ring-2 focus-within:ring-iit-maroon">${u.av?"Change photo":"Upload photo (optional)"}<input type="file" id="av-file" accept="image/png,image/jpeg,image/webp,image/gif" class="sr-only"></label>${u.av?`<button type="button" data-a="rmav" class="${BTN2}">Remove photo</button>`:""}</div></div>
+${u.avatar_status==="pending"?'<p class="text-xs text-amber-800 bg-amber-50 rounded-xl px-3 py-2">Your photo is waiting for admin review. Only you can see it until it is approved.</p>':u.avatar_status==="rejected"?'<p class="text-xs text-red-700 bg-red-50 rounded-xl px-3 py-2">Your last photo was not approved. Please upload an appropriate photo (no nudity, violence, hate symbols or other people\u2019s private photos).</p>':""}
+<div><label class="${LBL}" for="pf-name">Display name or alias</label><input id="pf-name" maxlength="32" value="${esc(u.name)}" class="${INP}"><p id="e-pf-name" class="${ERR}" role="alert"></p></div>
+<div class="grid sm:grid-cols-3 gap-2"><div><label class="${LBL}" for="pf-college">College</label><select id="pf-college" onchange="populateCourseDropdown('pf-college','pf-course','pf-major')" class="${INP}">${opts(COLS,u.college)}</select></div><div><label class="${LBL}" for="pf-course">Program</label><select id="pf-course" onchange="populateMajorDropdown('pf-college','pf-course','pf-major')" class="${INP}"></select></div><div><label class="${LBL}" for="pf-major">Major</label><select id="pf-major" class="${INP}"></select></div></div>
+<div class="grid sm:grid-cols-2 gap-2"><div><label class="${LBL}" for="pf-year">Year level</label><select id="pf-year" class="${INP}">${opts(YRS,u.year)}</select></div><div><label class="${LBL}" for="pf-vibe">Study vibe</label><select id="pf-vibe" class="${INP}">${opts(VIBES,u.vibe)}</select></div><div><label class="${LBL}" for="pf-avail">Availability window</label><select id="pf-avail" class="${INP}">${opts(AV,u.avail)}</select></div><div><label class="${LBL}" for="pf-tag">Support check-in</label><select id="pf-tag" class="${INP}">${opts(TAGS,u.tag)}</select></div></div>
+<div><label class="${LBL}" for="pf-bio">Short bio (optional, 200 characters)</label><textarea id="pf-bio" maxlength="200" rows="3" class="${INP}">${esc(u.bio||"")}</textarea></div>
+<div><label class="${LBL}" for="pf-likes">Interests, comma separated</label><input id="pf-likes" value="${esc(u.likes.join(", "))}" class="${INP}"></div><button class="${BTN}">Save changes</button></form>
+<section class="${CARD}"><h2 class="font-extrabold">Blocked students</h2><div id="blocked-list" class="mt-2 text-xs text-slate-500">Loading…</div></section>
+<section class="${CARD}"><h2 class="font-extrabold">Demo controls</h2><p class="text-xs text-slate-500 my-2">Reset deletes your matches, chats and tips. Your account stays.</p><button data-a="reset" class="px-3 py-1.5 rounded-xl bg-red-700 text-white text-xs font-bold">Reset my demo data</button></section></div>`}
+function profileHTML(d,own){const u=d.user,since=u.since?new Date(u.since).toLocaleDateString([],{month:"long",year:"numeric"}):"Early member",nb=d.stats.buddies,nt=d.stats.tips,
+R=(k,v)=>`<div class="flex justify-between gap-4 py-2 border-b border-slate-100 text-sm"><dt class="font-bold text-slate-700">${k}</dt><dd class="text-right text-iit-maroon">${esc(v)}</dd></div>`,P=(k,v)=>`<div><div class="text-xs font-bold text-slate-700">${k}</div><div class="text-sm text-slate-600">${esc(v)}</div></div>`;
+const left=`<div class="space-y-4"><section class="${CARD} !p-0 overflow-hidden text-center"><div class="h-24 bg-gradient-to-r from-iit-maroon to-iit-dark"></div><div class="-mt-12 flex justify-center">${av(u,96,"ring-4 ring-white shadow")}</div><div class="p-4 pt-2"><h2 class="text-xl font-extrabold">${esc(u.name)}</h2><p class="text-xs text-slate-500">${esc(u.course)}</p><p class="text-xs text-slate-500">${esc(u.college)}, ${esc(u.year)}</p>${u.bio?`<p class="text-sm mt-3 text-slate-700">${esc(u.bio)}</p>`:own?'<p class="text-xs mt-3 text-slate-400">Add a short bio in Edit profile.</p>':""}</div></section>
+<section class="${CARD}"><h3 class="font-extrabold">Personal details</h3><dl>${R("Status","Active")}${R("College",u.college)}${R("Program",u.course)}${R("Major",u.major)}${R("Year level",u.year)}${R("Member since",since)}</dl></section></div>`;
+const right=own&&profTab==="edit"?editHTML():`<div class="space-y-4"><section class="${CARD}"><div class="inline-block border-t-2 border-iit-maroon text-xs font-bold pt-1 mb-3">Student Data</div><div class="grid sm:grid-cols-2 gap-4">${P("Program",u.course)}${P("Major",u.major)}${P("Year level",u.year)}${P("College",u.college)}${P("Study vibe",u.vibe)}${P("Availability",u.avail)}${P("Support check-in",u.tag)}</div>${u.likes.length?`<div class="mt-4 pt-3 border-t border-slate-100"><div class="text-xs font-bold text-slate-700 mb-1">Interests</div>${u.likes.map(l=>`<span class="${PILL}">${esc(l)}</span>`).join("")}</div>`:""}</section>
+${own?"":`<section class="${CARD}"><h3 class="font-extrabold">Compatibility with you</h3><div class="h-2 bg-slate-100 rounded-full overflow-hidden my-2" role="img" aria-label="Compatibility ${d.score} percent"><div class="h-full bg-iit-maroon" style="width:${d.score}%"></div></div><p class="text-sm"><strong>${d.score}%</strong> <span class="text-slate-500">${esc(d.why.join(", ")||"No overlap yet")}</span></p><div class="flex gap-2 flex-wrap mt-3">${relBtns(d)}<button data-a="blockD" data-id="${u.id}" class="${BTN2}">Block</button></div></section>`}
+<section class="${CARD}"><h3 class="font-extrabold mb-2">Study activity</h3><ol class="border-l-4 border-slate-200 pl-4 space-y-2">${[["Joined Aralync",since],[`${nb} study ${nb===1?"buddy":"buddies"}`,"Matched so far"],[`${nt} spot ${nt===1?"tip":"tips"} shared`,"Helping others find a place to study"]].map(x=>`<li class="bg-amber-50 rounded-xl px-3 py-2"><div class="text-sm font-bold text-iit-maroon">${x[0]}</div><div class="text-xs text-slate-500">${x[1]}</div></li>`).join("")}</ol></section></div>`;
+return`<div class="grid md:grid-cols-[300px_1fr] gap-4 items-start">${left}${right}</div>`}
+async function vProfile(){const m=$("#main-content"),d=await tryit(()=>api("GET","/users/"+me.id));if(!d||view!=="profile")return;
+m.innerHTML=`<div class="flex items-center justify-between mb-3 gap-2 flex-wrap"><h1 class="text-xl font-extrabold">My profile</h1><div class="flex gap-2"><button data-a="ptab" data-t="overview" class="${profTab==="overview"?BTN:BTN2}">Overview</button><button data-a="ptab" data-t="edit" class="${profTab==="edit"?BTN:BTN2}">Edit profile</button></div></div>`+profileHTML(d,true);
+if(profTab==="edit"){populateCourseDropdown("pf-college","pf-course","pf-major");$("#pf-course").value=me.course;populateMajorDropdown("pf-college","pf-course","pf-major");$("#pf-major").value=me.major;loadBlocks()}}
+async function loadBlocks(){const el=$("#blocked-list");if(!el)return;try{const d=await api("GET","/blocks");el.innerHTML=d.blocks.length?d.blocks.map(u=>`<div class="flex items-center gap-2 py-1.5 border-b border-slate-100 last:border-0">${av(u,28)}<span class="flex-1 min-w-0 truncate text-slate-800 font-semibold">${esc(u.name)}</span><button data-a="unblock" data-id="${u.id}" class="${BTN2} !py-1">Unblock</button></div>`).join(""):"You haven't blocked anyone."}catch{el.textContent="Could not load this list."}}
+async function viewUser(id){const d=await tryit(()=>api("GET","/users/"+id));if(!d)return;modal(`<div class="flex justify-end mb-2"><button data-a="close" class="${BTN2}">Close</button></div>`+profileHTML(d,d.rel==="self"&&false),"max-w-3xl")}
+async function vHome(){const m=$("#main-content");m.innerHTML='<p class="text-xs text-slate-500">Loading your dashboard…</p>';const d=await tryit(()=>api("GET","/dashboard"));if(!d||view!=="home")return;
+const h=new Date().getHours(),greet=h<12?"Good morning":h<18?"Good afternoon":"Good evening",s=d.suggest,sp=d.spot,
+prow=(b,r)=>`<div class="flex items-center gap-2 py-2 border-b border-slate-100 last:border-0">${av(b,36)}<div class="min-w-0 flex-1"><button data-a="view" data-id="${b.id}" class="text-sm font-bold hover:underline truncate block">${esc(b.name)}</button><div class="text-xs text-slate-500 truncate">${esc(b.course)}</div></div>${r}</div>`,
+empty=t=>`<div class="text-center text-xs text-slate-500 border-2 border-dashed border-slate-200 rounded-xl py-5">${t}</div>`,pe=d.pending;
+m.innerHTML=`<div class="rounded-3xl bg-gradient-to-r from-iit-maroon to-iit-dark text-white p-5 mb-4 flex items-center justify-between gap-3 flex-wrap shadow"><div class="flex items-center gap-3">${av(me,56,"ring-4 ring-iit-gold")}<div><h1 class="text-2xl font-extrabold">Welcome, ${esc(me.name.split(" ")[0])}!</h1><p class="text-sm text-red-100">${greet}. Ready to find a study buddy today?</p></div></div><span class="px-3 py-1.5 rounded-full bg-iit-gold text-iit-maroon text-xs font-extrabold">Active</span></div>
+<div class="grid grid-cols-3 gap-3 mb-4">${[["Study buddies",d.stats.buddies],["Pending requests",d.stats.pending],["Campus spots",d.stats.spots]].map(x=>`<div class="${CARD} text-center border-t-4 border-t-iit-gold"><div class="text-2xl font-extrabold text-iit-maroon">${x[1]}</div><div class="text-xs text-slate-500">${x[0]}</div></div>`).join("")}</div>
+<div class="grid lg:grid-cols-[1.2fr_1fr] gap-4 items-start"><section class="${CARD} border-t-4 border-t-iit-maroon"><h2 class="font-extrabold">Find New Friends</h2><p class="text-xs text-slate-500">We match you with fellow MSU-IIT students by program, study vibe, availability and interests.</p>
+${s?`<div class="text-center my-4"><div class="flex justify-center">${av(s,96,"ring-4 ring-iit-gold")}</div><button data-a="view" data-id="${s.id}" class="text-lg font-extrabold mt-2 hover:underline">${esc(s.name)}</button><p class="text-sm text-slate-500">${esc(s.course)}, ${esc(s.year)}</p><div class="mt-2">${s.likes.slice(0,5).map(l=>`<span class="${PILL}">${esc(l)}</span>`).join("")}</div><p class="text-sm"><strong>${s.score}% compatible</strong> <span class="text-slate-500">${esc(s.why.join(", ")||"No overlap yet")}</span></p></div>
+<div class="rounded-2xl bg-amber-50 border border-amber-200 p-3 text-sm space-y-1"><h3 class="font-extrabold text-iit-maroon">Suggested study session</h3><p>Time window: <strong>${esc(s.avail)}</strong></p><p>Style: <strong>${esc(s.vibe)}</strong></p>${sp?`<p>Place: <strong>${esc(sp.name)}</strong>, ${esc(Z[sp.zone][0])}</p><p class="text-xs text-slate-600">${esc(sp.why)}</p>`:""}</div>
+<div class="flex gap-2 flex-wrap mt-3"><button data-a="hdo" data-do="connect" data-id="${s.id}" class="${BTN}">Connect</button><button data-a="hdo" data-do="pass" data-id="${s.id}" class="${BTN2}">Skip</button><button data-a="view" data-id="${s.id}" class="${BTN2}">View profile</button></div>`:`<div class="my-4">${empty("No new students to suggest yet. Invite your classmates to register and they will show up here.")}</div>`}</section>
+<div class="space-y-4"><section class="${CARD} border-t-4 border-t-iit-gold"><h2 class="font-extrabold">Pending Requests</h2><p class="text-xs text-slate-500 mb-2">Waiting for a reply</p>${pe.incoming.map(b=>prow(b,`<button data-a="hdo" data-do="respond" data-link="${b.link}" data-yes="1" class="${BTN}">Accept</button><button data-a="hdo" data-do="respond" data-link="${b.link}" class="${BTN2} ml-1">Decline</button>`)).join("")}${pe.sent.map(b=>prow(b,'<span class="text-xs font-bold text-purple-700">Waiting</span>')).join("")}${pe.incoming.length+pe.sent.length?"":empty("No pending requests yet. Connect with someone to get started.")}</section>
+<section class="${CARD} border-t-4 border-t-iit-gold"><h2 class="font-extrabold">Your Study Buddies</h2><p class="text-xs text-slate-500 mb-2">Matched and ready to chat</p>${d.matches.map(x=>prow(x.buddy,`<button data-a="open" data-link="${x.link}" class="${BTN}">Chat</button>`)).join("")||empty("No matches yet. Your buddies will appear here.")}</section>
+${sp?`<section class="${CARD} border-t-4 border-t-iit-gold"><h2 class="font-extrabold">Study spot for you</h2><p class="text-sm font-bold mt-1">${esc(sp.name)}</p><p class="text-xs text-slate-500">${esc(Z[sp.zone][0])}</p><div class="my-1.5"><span class="${PILL}">${sp.crowd.l}</span><span class="${PILL}">${sp.noise}</span><span class="${PILL}">${sp.outlets?"Outlets":"No outlets"}</span></div><button data-a="spot" data-id="${sp.id}" class="${BTN2}">View details</button></section>`:""}</div></div>`}
+function uploadAv(f){if(!f)return;if(!/^image\/(png|jpe?g|webp|gif)$/.test(f.type))return toast("Choose a PNG, JPG, WEBP or GIF image.",1);if(f.size>6e6)return toast("Image is too large (max 6 MB).",1);
+const img=new Image(),url=URL.createObjectURL(f);img.onload=async()=>{const c=document.createElement("canvas");c.width=c.height=192;const x=c.getContext("2d"),s=Math.min(img.width,img.height);x.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,192,192);URL.revokeObjectURL(url);const r=await tryit(()=>api("POST","/me/avatar",{data:c.toDataURL("image/jpeg",.82)}));if(r){toast(r.status==="approved"?"Profile photo updated":"Photo uploaded. Others will see it once an admin approves it.");me.av=r.av;me.avatar_status=r.status;navAv();vProfile()}};img.onerror=()=>toast("Could not read that image.",1);img.src=url}
+Object.assign(acts,{view:d=>viewUser(+d.id),ptab(d){profTab=d.t;vProfile()},async hdo(d){await acts[d.do](d);vHome()},async mact(d){if(d.do==="open"){closeModal();return acts.open(d)}await acts[d.do](d);viewUser(+d.id);if(view==="home")vHome()},async rmav(){const r=await tryit(()=>api("DELETE","/me/avatar"),"Photo removed");if(r){me.av=0;me.avatar_status="none";navAv();vProfile()}}});
+document.addEventListener("change",e=>{if(e.target.id==="av-file")uploadAv(e.target.files[0])});
+document.addEventListener("click",e=>{if(e.target===$("#modal"))return closeModal();const el=e.target.closest("[data-a]");if(el&&acts[el.dataset.a])acts[el.dataset.a](el.dataset)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();const g=e.target.closest&&e.target.closest("g[data-a]");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();acts.zone(g.dataset)}});
+let dt;document.addEventListener("input",e=>{const t=e.target,v=t.type==="checkbox"?t.checked:t.value;if(t.id==="msg")typePing();if(t.dataset.adm){admQ=v;clearTimeout(dt);dt=setTimeout(admLoad,250)}if(t.dataset.f){F[t.dataset.f]=v;clearTimeout(dt);dt=setTimeout(loadBuddies,200)}if(t.dataset.s){SF[t.dataset.s]=t.dataset.s==="wifi"?+v:v;clearTimeout(dt);dt=setTimeout(loadSpots,200)}});
+const fail=(id,m)=>{const e=$("#e-"+id);if(e)e.textContent=m||"";const i=$("#"+id);if(i)m?i.setAttribute("aria-invalid","true"):i.removeAttribute("aria-invalid");return!m};
+document.addEventListener("submit",async e=>{const f=e.target,k=f.dataset.form;if(!k)return;e.preventDefault();const g=i=>$("#"+i).value;
+if(k==="msg"){const x=g("msg").trim();if(!x)return fail("msg","Type a message first.");fail("msg","");if(sending)return;sending=true;const inp=$("#msg");inp.value="";lastTyp=0;let r;try{r=await tryit(()=>api("POST",cpath(),{body:x}).catch(er=>{if(er.status===400||er.status===429)fail("msg",er.message);throw er}))}finally{sending=false}if(r&&r.masked)toast("Some words were hidden because they aren’t allowed here.");if(r)await pollChat();else if(!inp.value)inp.value=x;inp.focus()}
+else if(k==="group"){const n=g("gname").trim(),ids=[...f.querySelectorAll("[name=gm]:checked")].map(x=>+x.value),o1=fail("gname",n.length<2?"Give the group a name (2 to 40 characters).":""),open=!!($("#gopen")&&$("#gopen").checked),o2=fail("gm",ids.length||open?"":"Pick at least one buddy, or make it an open group.");if(!(o1&&o2))return;
+const r=await tryit(()=>api("POST","/groups",{name:n,members:ids,open}).catch(er=>{fail(/name/i.test(er.message)?"gname":"gm",er.message);throw er}),"Group created. Invites sent.");if(r){closeModal();gid=r.id;active=null;mobChat=true;setMob(true);loadThreads(true)}}
+else if(k==="ginvite"){const ids=[...f.querySelectorAll("[name=gi]:checked")].map(x=>+x.value);if(!fail("gi",ids.length?"":"Pick at least one buddy."))return;const r=await tryit(()=>api("POST",`/group/${gid}/invite`,{ids}).catch(er=>{fail("gi",er.message);throw er}),"Invites sent");if(r){closeModal();pollChat();loadThreads(false)}}
+else if(k==="greport"){if(!fail("rr",g("rr")?"":"Choose a reason."))return;const r=await tryit(()=>api("POST",`/group/${gid}/report`,{user:+f.dataset.u,reason:g("rr")}),"Report saved. You can leave the group at any time.");if(r)closeModal()}
+else if(k==="verify"){const code=g("vf-code").trim();if(!fail("vf-code",/^\d{6}$/.test(code)?"":"Enter the 6-digit code."))return;const r=await tryit(()=>api("POST","/verify",{email:f.dataset.email,code}).catch(er=>{fail("vf-code",er.message);throw er}));if(r){closeModal();enter(r.user);toast("Email verified. Welcome to Aralync!")}}
+else if(k==="gsettings"){const n=g("gs-name").trim();if(!fail("gs-name",n.length<2?"Give the group a name (2 to 40 characters).":""))return;const r=await tryit(()=>api("POST",`/group/${gid}/settings`,{name:n,open:$("#gs-open").checked}).catch(er=>{fail("gs-name",er.message);throw er}),"Group updated");if(r){closeModal();loadThreads(true)}}
+else if(k==="asuspend"){const r=await tryit(()=>api("POST",`/admin/users/${f.dataset.u}/suspend`,{reason:g("as-reason").trim()}),"User suspended");if(r){closeModal();admLoad()}}
+else if(k==="forgot"){const em=g("fp-email").trim().toLowerCase();if(!fail("fp-email",/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)?"":"Enter a valid email address."))return;const r=await tryit(()=>api("POST","/forgot",{email:em}));if(r)resetD(em)}
+else if(k==="reset"){const code=g("rs-code").trim(),pw=g("rs-pass"),ok1=fail("rs-code",/^\d{6}$/.test(code)?"":"Enter the 6-digit code."),ok2=fail("rs-pass",pw.length>=6?"":"Password must be at least 6 characters."),ok3=fail("rs-pass2",pw===g("rs-pass2")?"":"Passwords do not match.");if(!(ok1&&ok2&&ok3))return;
+const r=await tryit(()=>api("POST","/reset",{email:f.dataset.email,code,password:pw}).catch(er=>{fail("rs-code",er.message);throw er}),"Password updated. Please log in.");if(r){closeModal();window.switchAuthTab("login");const e=$("#login-email");if(e)e.value=f.dataset.email;const l=$("#login-pass");if(l)l.value=""}}
+else if(k==="prof"){const n=g("pf-name").trim();if(!fail("pf-name",n.length<2?"Enter an alias of 2 to 32 characters.":""))return;const r=await tryit(()=>api("PUT","/me",{name:n,college:g("pf-college"),year:g("pf-year"),course:g("pf-course"),major:g("pf-major"),vibe:g("pf-vibe"),avail:g("pf-avail"),tag:g("pf-tag"),likes:g("pf-likes").split(","),bio:g("pf-bio")}),"Profile saved");if(r){me=r.user;profTab="overview";navAv();setTimeout(vProfile);$("#nav-user-subtitle").textContent=`${me.name}, ${me.college} ${me.year}`}}
+else if(k==="report"){if(!fail("rr",g("rr")?"":"Choose a reason."))return;const r=await tryit(()=>api("POST","/report",{link:+f.dataset.link,reason:g("rr")}),"Report saved. Buddy unmatched and hidden.");closeModal();if(r){active=null;loadThreads(true)}}
+else if(k==="tip"){const r=await tryit(()=>api("POST",`/spots/${f.dataset.id}/tips`,{body:g("tip")}).catch(er=>{fail("tip",er.message);throw er}),"Tip posted");if(r)spotD(+f.dataset.id)}
+else if(k==="share"){const sv=$("select",f).value;if(sv[0]==="g"){gid=+sv.slice(1);active=null}else{gid=null;active=+sv}const id=+f.dataset.id;closeModal();if(await send(null,id)){toast("Spot suggested in chat");mobChat=true;go("chats")}}
+else if(k==="spot"){const b={name:g("n").trim(),zone:g("z"),noise:g("nz"),wifi:+g("wf"),cap:g("cp"),open:g("op"),close:g("cl"),amenities:g("am"),outlets:$("#ou").checked};
+const r=await tryit(()=>api("POST","/spots",b).catch(er=>{fail(/Seats|Closing/.test(er.message)?"cp":"n",er.message);throw er}),"Spot added");if(r){closeModal();loadSpots()}}});
+
+/* ---- admin ---- */
+const ADMSTAT=(l,v)=>`<div class="${CARD} text-center"><div class="text-2xl font-extrabold text-iit-maroon">${v}</div><div class="text-xs text-slate-500">${l}</div></div>`,dfmt=t=>new Date(t).toLocaleString([],{dateStyle:"medium",timeStyle:"short"});
+async function vAdmin(){if(!me||!me.is_admin)return go("home");const tabs=[["reports","Reports"],["photos","Photos"],["users","Users"],["stats","Overview"]];
+$("#main-content").innerHTML=`<div class="flex items-center justify-between mb-3 gap-2 flex-wrap"><h1 class="text-xl font-extrabold">Admin</h1><div class="flex gap-2 flex-wrap" role="group" aria-label="Admin sections">${tabs.map(t=>`<button data-a="atab" data-t="${t[0]}" class="${admTab===t[0]?BTN:BTN2}">${t[1]}</button>`).join("")}</div></div>
+${admTab==="users"?`<div class="mb-3"><label class="${LBL}" for="adm-q">Search name, School ID or email</label><input id="adm-q" data-adm="1" value="${esc(admQ)}" class="${INP} max-w-sm"></div>`:""}${admTab==="reports"?`<div class="flex gap-2 mb-3"><button data-a="arep" data-s="open" class="${admRep==="open"?BTN:BTN2}">Open</button><button data-a="arep" data-s="resolved" class="${admRep==="resolved"?BTN:BTN2}">Resolved</button></div>`:""}<div id="adm" aria-live="polite" class="text-xs text-slate-500">Loading…</div>`;await admLoad()}
+async function admLoad(){const el=$("#adm");if(!el||view!=="admin")return;try{
+if(admTab==="stats"){const d=await api("GET","/admin/stats");el.className="";el.innerHTML=`<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">${[["Students",d.users],["Email verified",d.verified],["Suspended",d.suspended],["Open reports",d.reports_open],["Photos to review",d.photos_pending],["Matches",d.matches],["Group chats",d.groups],["Open groups",d.open_groups]].map(x=>ADMSTAT(x[0],x[1])).join("")}</div>`}
+else if(admTab==="reports"){const d=await api("GET","/admin/reports?status="+admRep);el.className="";el.innerHTML=d.reports.length?d.reports.map(x=>`<article class="${CARD} mb-3"><div class="flex justify-between gap-2 flex-wrap"><div class="text-sm"><strong>${esc(x.reported.name)}</strong> <span class="text-slate-500">${esc(x.reported.school_id)} ${esc(x.reported.email)}</span> ${x.reported.suspended?'<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-[11px] font-bold">Suspended</span>':""} <span class="${PILL}">${x.count} report${x.count===1?"":"s"} total</span></div><span class="text-xs text-slate-500">${esc(dfmt(x.ts))}</span></div>
+<p class="text-xs mt-1">Reason: <strong>${esc(x.reason)}</strong>. ${x.kind==="group"?"Group chat":"Direct chat"}. Reported by ${esc(x.reporter.name)} <span class="text-slate-500">${esc(x.reporter.school_id)}</span></p>
+${x.ctx.length?`<details class="mt-2"><summary class="text-xs font-bold cursor-pointer">Recent messages in that chat (${x.ctx.length})</summary><ul class="mt-1 space-y-1 bg-slate-50 rounded-xl p-2 text-xs">${x.ctx.map(c=>`<li><strong>${esc(c.who)}:</strong> ${esc(c.body)} <span class="text-slate-400">${esc(dfmt(c.ts))}</span></li>`).join("")}</ul></details>`:'<p class="text-xs text-slate-400 mt-1">No messages were saved with this report.</p>'}
+${x.note?`<p class="text-xs mt-1 text-slate-600">Note: ${esc(x.note)}</p>`:""}<div class="flex gap-2 flex-wrap mt-3">${x.reported.suspended?`<button data-a="aunsus" data-u="${x.reported.id}" class="${BTN2}">Unsuspend user</button>`:`<button data-a="asusD" data-u="${x.reported.id}" data-n="${esc(x.reported.name)}" class="px-3 py-1.5 rounded-xl bg-red-700 text-white text-xs font-bold">Suspend user</button>`}${admRep==="open"?`<button data-a="ares" data-id="${x.id}" class="${BTN2}">Mark resolved</button>`:""}</div></article>`).join(""):`<div class="${CARD} text-center text-sm text-slate-500">${admRep==="open"?"No open reports. Nice.":"No resolved reports yet."}</div>`}
+else if(admTab==="photos"){const d=await api("GET","/admin/photos");el.className="";el.innerHTML=d.photos.length?`<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">${d.photos.map(u=>`<article class="${CARD} text-center"><img src="/api/avatar/${u.id}?v=${u.av}" alt="Photo submitted by ${esc(u.name)}" class="w-40 h-40 rounded-xl object-cover mx-auto bg-slate-100"><p class="font-bold text-sm mt-2">${esc(u.name)}</p><p class="text-xs text-slate-500">${esc(u.school_id)}</p><div class="flex gap-2 justify-center mt-2"><button data-a="aphoto" data-do="approve" data-id="${u.id}" class="${BTN}">Approve</button><button data-a="aphoto" data-do="reject" data-id="${u.id}" class="px-3 py-1.5 rounded-xl bg-red-700 text-white text-xs font-bold">Reject</button></div></article>`).join("")}</div>`:`<div class="${CARD} text-center text-sm text-slate-500">No photos are waiting for review.</div>`}
+else{const d=await api("GET","/admin/users?q="+encodeURIComponent(admQ));el.className="";el.innerHTML=d.users.length?d.users.map(u=>`<article class="${CARD} mb-2 !p-3 flex items-center gap-3 flex-wrap"><div class="min-w-0 flex-1"><strong class="text-sm">${esc(u.name)}</strong> <span class="text-xs text-slate-500">${esc(u.school_id)}, ${esc(u.email||"no email")}</span><div class="text-xs text-slate-500">${esc(u.college)}, ${esc(u.year)}. ${u.reports} report${u.reports===1?"":"s"} against</div><div class="mt-1">${u.admin?`<span class="${PILL} !bg-amber-100">Admin</span>`:""}${u.verified?"":`<span class="${PILL}">Email not verified</span>`}${u.suspended?`<span class="${PILL} !bg-red-100 !text-red-800">Suspended${u.suspend_reason?": "+esc(u.suspend_reason):""}</span>`:""}${u.avatar_status==="pending"?`<span class="${PILL}">Photo pending</span>`:""}</div></div>${u.admin?"":u.suspended?`<button data-a="aunsus" data-u="${u.id}" class="${BTN2}">Unsuspend</button>`:`<button data-a="asusD" data-u="${u.id}" data-n="${esc(u.name)}" class="px-3 py-1.5 rounded-xl bg-red-700 text-white text-xs font-bold">Suspend</button>`}</article>`).join(""):`<div class="${CARD} text-center text-sm text-slate-500">No students match that search.</div>`}
+}catch(e){el.className="text-red-600 text-xs";el.textContent=e.message}}
+Object.assign(acts,{atab(d){admTab=d.t;vAdmin()},arep(d){admRep=d.s;vAdmin()},
+async ares(d){await tryit(()=>api("POST",`/admin/reports/${d.id}/resolve`,{}),"Report resolved");admLoad()},
+asusD(d){modal(`<h3 class="text-lg font-extrabold">Suspend ${esc(d.n)}?</h3><p class="text-xs text-slate-500 mt-1">They are logged out right away and can't log in, appear in Discover or be messaged. You can unsuspend them later.</p><form data-form="asuspend" data-u="${d.u}" class="mt-3 space-y-2" novalidate><div><label class="${LBL}" for="as-reason">Reason (shown to the student when they try to log in)</label><input id="as-reason" maxlength="200" class="${INP}"></div><div class="flex gap-2"><button class="px-3 py-1.5 rounded-xl bg-red-700 text-white text-xs font-bold">Suspend</button><button type="button" data-a="close" class="${BTN2}">Cancel</button></div></form>`)},
+async aunsus(d){await tryit(()=>api("POST",`/admin/users/${d.u}/unsuspend`,{}),"User unsuspended");admLoad()},
+async aphoto(d){await tryit(()=>api("POST",`/admin/photos/${d.id}/${d.do}`,{}),d.do==="approve"?"Photo approved":"Photo rejected");admLoad()}});
+Object.assign(acts,{delspot(d){confirmD("Delete this spot?","The spot and its tips are removed for everyone. Chat messages that shared it will stay, without details.","Delete spot",async()=>{const r=await tryit(()=>api("DELETE","/spots/"+d.id),"Spot deleted");if(r)loadSpots()})}});
+async function bgPoll(){if(!me)return;try{if(view==="chats")await pollChat();const d=await api("GET","/matches");
+if(d.incoming>inc){toast("New study request! Check the Discover tab.");notify("New study request","Someone wants to study with you.","req")}
+for(const m of d.matches){if(m.unread>(prevUnr[m.link]||0)&&!(!gid&&m.link===active&&chatVisible())){toast("New message from "+m.buddy.name);notify(m.buddy.name,m.last||"New message","c"+m.link)};prevUnr[m.link]=m.unread}
+for(const g of d.groups){const k="g"+g.id;if(g.unread>(prevUnr[k]||0)&&!(g.id===gid&&chatVisible())){toast("New message in "+g.name);notify(g.name,g.last||"New message","g"+g.id)};prevUnr[k]=g.unread}
+if(d.invites.length>prevInv){toast("You were invited to a group chat. Check the Chats tab.");notify("Group invite","You were invited to a group chat.","inv")}prevInv=d.invites.length;pollReady=true;
+if(++pc%10===0){const u=(await api("GET","/me")).user;if(u.avatar_status!==me.avatar_status||u.av!==me.av){const was=me.avatar_status;me=u;navAv();if(u.avatar_status==="rejected"&&was==="pending")toast("Your profile photo was not approved.",1);else if(u.avatar_status==="approved"&&was==="pending")toast("Your profile photo was approved.");if(view==="profile")vProfile()}}
+inc=d.incoming;unr=d.unread_total;badge();
+if(view==="chats"){if((d.matches.length||d.groups.length)&&(!(gid||active)||$("#pane").className==="hidden"))loadThreads(true);else threads(d.matches,d.groups,d.invites)}
+else if(view==="discover"&&!/INPUT|SELECT/.test(document.activeElement.tagName))loadBuddies()}catch(e){if(e.status===401)logout()}}
+window.addEventListener("hashchange",()=>{const v=startView();if(me&&v!==view&&(v!=="admin"||me.is_admin))go(v)});
+setInterval(bgPoll,3000);
+setInterval(()=>{if(me&&view==="chats"&&(gid||active)&&chatVisible())pollChat()},1500); // faster refresh while a chat is open: typing, seen and new messages
+(async()=>{try{enter((await api("GET","/me")).user)}catch(e){$("#loading-screen").classList.add("hidden");$("#auth-screen").classList.remove("hidden");window.switchAuthTab("register");if(e.status===0)authErr(e.message)}})();
+})();
+  </script>
+</body>
+</html>
