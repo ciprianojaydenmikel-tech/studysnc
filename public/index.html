@@ -38,6 +38,12 @@
     .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
     .custom-scroll::-webkit-scrollbar-thumb { background: rgba(128,0,0,0.22); border-radius: 9999px; }
     .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    @keyframes msgFlash { 0%, 100% { box-shadow: none; } 25%, 70% { box-shadow: 0 0 0 3px rgba(245, 184, 0, 0.85); } }
+    .msg-flash { animation: msgFlash 1.4s ease; }
+    @media (max-width: 767px) {
+      #msgs li button[data-a="replymsg"], #msgs li button[data-a="editmsg"], #msgs li button[data-a="delmsg"], #composer-bar button { min-height: 28px; padding: 2px; }
+      #msgs li button[data-reply-id] { min-height: 0; }
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 antialiased h-app overflow-hidden flex flex-col">
@@ -423,21 +429,48 @@ const Z={lib:["Main Library",20,20,200,110],ccs:["CCS Building",240,20,180,110],
 const INP="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-iit-maroon",BTN="px-3 py-1.5 rounded-xl bg-iit-maroon hover:bg-iit-dark text-white text-xs font-bold transition",BTN2="px-3 py-1.5 rounded-xl border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-700 transition",CARD="bg-white rounded-2xl shadow-sm border border-slate-200 p-4",PILL="inline-block px-2 py-0.5 rounded-full bg-slate-100 text-[11px] font-semibold text-slate-600 mr-1 mb-1",LBL="block text-xs font-bold text-slate-700 mb-1",ERR="text-[11px] text-red-600 font-semibold min-h-[1em]";
 const VIEWS=["home","discover","chats","spots","profile","admin"],startView=()=>{const h=location.hash.slice(1);return VIEWS.includes(h)?h:"home"}; // the open tab lives in the URL (#chats) so a refresh keeps it
 let unr=0,prevUnr={},mobChat=false,epoch=0,sending=false,pq=Promise.resolve(),me=null,view=startView(),active=null,F={q:"",vibe:"",avail:"",college:"",passed:false},SF={noise:"",outlets:false,wifi:0,cap:"",open:"",zone:""},inc=0,lastId=0,timerEnd=0,askFn=null,MT=[],GT=[],INV=[],gid=null,gmem=[],gOwner=null,prevInv=0,GMAX=5,gMax=5,gOpen=false,pc=0,pollReady=false,swReg=null,admTab="reports",admRep="open",admQ="",lastTyp=0;
+let replyTo=null,editId=null;
+function syncComposer(){
+  const bar=$("#composer-bar"),btn=$("#msg-submit"),inp=$("#msg");
+  if(!bar||!btn||!inp)return;
+  if(editId){
+    bar.classList.remove("hidden");
+    bar.innerHTML=`<span class="min-w-0 flex-1 truncate"><strong class="text-iit-maroon">Editing message</strong></span><button type="button" data-a="cancelmode" aria-label="Cancel edit" class="text-slate-500 hover:text-slate-900 font-bold px-1">Cancel</button>`;
+    btn.textContent="Save";
+    inp.placeholder="Edit your message";
+  }else if(replyTo){
+    bar.classList.remove("hidden");
+    bar.innerHTML=`<span class="min-w-0 flex-1 truncate"><strong class="text-iit-maroon">Replying to ${esc(replyTo.name)}:</strong> <span class="text-slate-600">${esc(replyTo.preview)}</span></span><button type="button" data-a="cancelmode" aria-label="Cancel reply" class="text-slate-500 hover:text-slate-900 font-bold px-1">Cancel</button>`;
+    btn.textContent="Send";
+    inp.placeholder="Write a reply";
+  }else{
+    bar.classList.add("hidden");
+    bar.innerHTML="";
+    btn.textContent="Send";
+    inp.placeholder=gid?"Write a message to the group":"Write a message";
+  }
+}
 const cpath=()=>gid?"/group/"+gid:"/chat/"+active,gav=(g,s=32)=>`<span aria-hidden="true" class="rounded-full shrink-0 inline-flex items-center justify-center font-extrabold text-white bg-iit-maroon" style="width:${s}px;height:${s}px;font-size:${Math.round(s*.42)}px">${esc(g.name.slice(0,1).toUpperCase())}</span>`;
 const opts=(a,v,any)=>(any?`<option value="">${any}</option>`:"")+a.map(x=>`<option${x===v?" selected":""}>${esc(x)}</option>`).join("");
 async function api(m,u,b){let r;try{r=await fetch("/api"+u,{method:m,headers:{"Content-Type":"application/json"},body:b?JSON.stringify(b):undefined})}catch{throw Object.assign(new Error(location.protocol==="file:"?"This page was opened as a file. Run \"node server.js\" and open http://localhost:3000 in your browser instead.":"Cannot reach the server. Make sure \"node server.js\" is still running."),{status:0})}const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.error||"Something went wrong."),{status:r.status,data:d});return d}
 function toast(m,err){const t=$("#toast");t.textContent=m;t.className="fixed top-4 right-4 z-[60] px-4 py-2.5 rounded-xl text-white text-xs font-semibold shadow-lg "+(err?"bg-red-700":"bg-slate-900");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.add("hidden"),3200)}
 const tryit=async(fn,ok)=>{try{const r=await fn();if(ok)toast(ok);return r}catch(e){if(e.status===429&&/same message/.test(e.message))$("#spam-modal").classList.remove("hidden");else toast(e.message,1)}};
 const authErr=m=>{const e=$("#auth-error");e.textContent=m;e.classList.toggle("hidden",!m)};
+// Wipe everything typed into the login and register forms (emails, passwords, chosen likes) so nothing is left behind after logging in or out.
+function resetAuthForms(){["login-form","register-form"].forEach(id=>{const f=document.getElementById(id);if(f)f.reset()});
+["login-pass","reg-pass","reg-pass-confirm"].forEach(id=>{const i=document.getElementById(id);if(i&&i.type!=="password"){i.type="password";const b=i.parentElement&&i.parentElement.querySelector("button");if(b&&window.EYE_SVG)b.innerHTML=window.EYE_SVG}});
+if(window.selectedRegLikes){window.selectedRegLikes.clear();if(window.renderSelectedRegLikes)window.renderSelectedRegLikes()}
+const ow=document.getElementById("reg-likes-other-wrap");if(ow)ow.classList.add("hidden");
+if(window.populateCourseDropdown)window.populateCourseDropdown("reg-college","reg-course","reg-major");authErr("")}
 const modal=(h,w="max-w-md")=>{$("#modal-box").className="bg-white rounded-2xl shadow-2xl "+w+" w-full max-h-[90vh] overflow-y-auto p-5";$("#modal-box").innerHTML=h;$("#modal").classList.remove("hidden");const f=$("#modal-box input,#modal-box select,#modal-box button");f&&f.focus()},closeModal=()=>$("#modal").classList.add("hidden");
 const confirmD=(t,m,l,fn)=>{askFn=fn;modal(`<h3 class="text-lg font-extrabold">${t}</h3><p class="text-xs text-slate-500 mt-1">${m}</p><div class="flex gap-2 mt-4"><button data-a="ok" class="${BTN}">${l}</button><button data-a="close" class="${BTN2}">Cancel</button></div>`)};
 /* ---- auth ---- */
-function enter(u){me=u;if(view==="admin"&&!u.is_admin)view="home";pollReady=false;pc=0;$("#nav-admin").classList.toggle("hidden",!u.is_admin);notifBar();setTimeout(bgPoll);$("#loading-screen").classList.add("hidden");$("#auth-screen").classList.add("hidden");$("#app-shell").classList.remove("hidden");$("#nav-user-subtitle").textContent=`${u.name}, ${u.college} ${u.year}`;go(view)}
+function enter(u){me=u;resetAuthForms();if(view==="admin"&&!u.is_admin)view="home";pollReady=false;pc=0;$("#nav-admin").classList.toggle("hidden",!u.is_admin);notifBar();setTimeout(bgPoll);$("#loading-screen").classList.add("hidden");$("#auth-screen").classList.add("hidden");$("#app-shell").classList.remove("hidden");$("#nav-user-subtitle").textContent=`${u.name}, ${u.college} ${u.year}`;go(view)}
 window.handleRegister=async e=>{e.preventDefault();authErr("");const g=i=>$("#"+i).value,b={school_id:g("reg-id").trim(),email:g("reg-email").trim().toLowerCase(),name:g("reg-name").trim(),password:g("reg-pass"),college:g("reg-college"),year:g("reg-year"),course:g("reg-course"),major:g("reg-major"),likes:[...(window.selectedRegLikes||[])]};
 if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(b.email))return authErr("Please enter a valid email address.");if(!/^\d{4}-\d{4}$/.test(b.school_id))return authErr("Please enter a valid School ID (XXXX-XXXX).");if(b.password.length<6)return authErr("Password must be at least 6 characters.");if(b.password!==g("reg-pass-confirm"))return authErr("Passwords do not match.");
 const btn=$("#btn-register");btn.disabled=true;try{const r=await api("POST","/register",b);if(r.verify)verifyD(r.email);else{enter(r.user);toast("Welcome to Aralync! Set your study vibe in Profile.")}}catch(x){authErr(x.message)}btn.disabled=false};
 window.handleLogin=async e=>{e.preventDefault();authErr("");const btn=$("#btn-login");btn.disabled=true;try{enter((await api("POST","/login",{email:$("#login-email").value.trim().toLowerCase(),password:$("#login-pass").value})).user)}catch(x){if(x.data&&x.data.need_verify)verifyD(x.data.email);else authErr(x.message)}btn.disabled=false};
-async function logout(){try{await api("POST","/logout")}catch{}me=null;view="home";try{history.replaceState(null,"",location.pathname+location.search)}catch{}pollReady=false;$("#nav-admin").classList.add("hidden");$("#notif-bar").classList.add("hidden");unr=0;inc=0;prevUnr={};badge();active=null;gid=null;GT=[];INV=[];MT=[];prevInv=0;$("#app-shell").classList.add("hidden");$("#auth-screen").classList.remove("hidden");window.switchAuthTab("login")}
+async function logout(){try{await api("POST","/logout")}catch{}me=null;view="home";try{history.replaceState(null,"",location.pathname+location.search)}catch{}pollReady=false;$("#nav-admin").classList.add("hidden");$("#notif-bar").classList.add("hidden");unr=0;inc=0;prevUnr={};badge();active=null;gid=null;replyTo=null;editId=null;GT=[];INV=[];MT=[];prevInv=0;$("#app-shell").classList.add("hidden");$("#auth-screen").classList.remove("hidden");resetAuthForms();window.switchAuthTab("login")}
 function verifyD(email){modal(`<h3 class="text-lg font-extrabold">Verify your email</h3><p class="text-xs text-slate-500 mt-1">We sent a 6-digit code to <strong>${esc(email)}</strong>. Enter it to finish. Check your spam folder too. The code expires in 30 minutes.</p><form data-form="verify" data-email="${esc(email)}" class="mt-3 space-y-2" novalidate><div><label class="${LBL}" for="vf-code">6-digit code</label><input id="vf-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="${INP}"><p id="e-vf-code" class="${ERR}" role="alert"></p></div><div class="flex gap-2"><button class="${BTN}">Verify email</button><button type="button" data-a="vresend" data-email="${esc(email)}" class="${BTN2}">Resend code</button></div></form>`)}
 /* ---- notifications ---- */
 try{if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js").then(r=>{swReg=r}).catch(()=>{})}catch{}
@@ -478,34 +511,78 @@ if(!d.matches.length&&!d.groups.length){$("#threads").className="block";$("#pane
 const valid=gid?d.groups.some(g=>g.id===gid):d.matches.some(m=>m.link===active);
 if(!valid){gid=null;active=null;if(d.matches.length)active=d.matches[0].link;else gid=d.groups[0].id;setMob(false);first=true}
 if(first)gid?openGroup(gid):openChat(active)}
-async function openChat(id){gid=null;active=id;lastId=0;epoch++;threads(MT);const m=MT.find(x=>x.link===id),b=m?m.buddy:{name:"Buddy",course:"",vibe:""},L=`data-link="${id}"`;
+async function openChat(id){gid=null;active=id;lastId=0;epoch++;replyTo=null;editId=null;threads(MT);const m=MT.find(x=>x.link===id),b=m?m.buddy:{name:"Buddy",course:"",vibe:""},L=`data-link="${id}"`;
 $("#pane").innerHTML=`<div class="flex flex-wrap justify-between gap-2 shrink-0"><div class="flex items-center gap-2 min-w-0">${av(b,36)}<div class="min-w-0"><button data-a="view" data-id="${b.id}" class="font-extrabold hover:underline">${esc(b.name)}</button><p class="text-xs text-slate-500 truncate">${esc(b.course)}, ${esc(b.vibe)}</p></div></div><div class="flex gap-1.5 flex-nowrap overflow-x-auto w-full md:w-auto md:flex-wrap"><button data-a="clear" ${L} class="${BTN2}">Clear</button><button data-a="end" ${L} class="${BTN2}">End session</button><button data-a="reportD" ${L} class="${BTN2}">Report</button><button data-a="blockD" data-id="${b.id}" class="${BTN2}">Block</button><button data-a="unmatch" ${L} class="${BTN2}">Unmatch</button></div></div>
 <div id="tbar" class="hidden mt-2 px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 text-xs font-bold flex justify-between items-center"></div>
 <ul id="msgs" role="log" aria-live="polite" class="my-2 flex-1 min-h-[10rem] overflow-y-auto flex flex-col gap-2"></ul><p id="typing" class="shrink-0 h-4 text-[11px] text-slate-500 italic" aria-live="polite"></p>
 <div class="flex flex-nowrap md:flex-wrap overflow-x-auto gap-1.5 mb-2 shrink-0" role="group" aria-label="Check-in and icebreaker prompts">${[["topic","Share my topic"],["goal","Set 25-minute focus goal"],["cheer","Send encouragement"],["check","Check in"]].map(c=>`<button data-a="ice" data-k="${c[0]}" class="px-2.5 py-1 rounded-full border border-iit-maroon text-iit-maroon text-[11px] font-bold hover:bg-red-50">${c[1]}</button>`).join("")}</div>
-<form data-form="msg" class="flex gap-2 shrink-0" novalidate><input id="msg" maxlength="300" autocomplete="off" aria-label="Message" placeholder="Write a message" class="${INP}"><button class="${BTN}">Send</button></form><p id="e-msg" class="${ERR}" role="alert"></p><p class="text-[10px] text-slate-400">Aralync is for studying. Flirty or sexual messages are blocked, and rude words are hidden.</p>`;await pollChat()}
-async function openGroup(id){gid=id;active=null;lastId=0;epoch++;gmem=[];threads(MT,GT,INV);const g=GT.find(x=>x.id===id)||{name:"Group",members:[]};
+<div id="composer-bar" class="hidden shrink-0 mb-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 border-l-4 border-iit-maroon flex items-center justify-between gap-2 text-xs"></div>
+<form data-form="msg" class="flex gap-2 shrink-0" novalidate><input id="msg" maxlength="300" autocomplete="off" aria-label="Message" placeholder="Write a message" class="${INP}"><button id="msg-submit" class="${BTN}">Send</button></form><p id="e-msg" class="${ERR}" role="alert"></p><p class="text-[10px] text-slate-400">Aralync is for studying. Flirty or sexual messages are blocked, and rude words are hidden.</p>`;await pollChat()}
+async function openGroup(id){gid=id;active=null;lastId=0;epoch++;replyTo=null;editId=null;gmem=[];threads(MT,GT,INV);const g=GT.find(x=>x.id===id)||{name:"Group",members:[]};
 $("#pane").innerHTML=`<div class="flex flex-wrap justify-between gap-2 shrink-0"><div class="flex items-center gap-2 min-w-0">${gav(g,36)}<div class="min-w-0"><button data-a="ginfo" class="font-extrabold hover:underline truncate max-w-full block">${esc(g.name)}</button><p id="gsub" class="text-xs text-slate-500 truncate">${g.members.length} of ${g.max||GMAX} people</p></div></div><div class="flex gap-1.5 flex-nowrap overflow-x-auto w-full md:w-auto md:flex-wrap"><button data-a="ginfo" class="${BTN2}">Members</button><button data-a="end" class="${BTN2}">End session</button><button data-a="gleaveD" class="${BTN2}">Leave</button></div></div>
 <div id="tbar" class="hidden mt-2 px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 text-xs font-bold flex justify-between items-center"></div>
 <ul id="msgs" role="log" aria-live="polite" class="my-2 flex-1 min-h-[10rem] overflow-y-auto flex flex-col gap-2"></ul><p id="typing" class="shrink-0 h-4 text-[11px] text-slate-500 italic" aria-live="polite"></p>
 <div class="flex flex-nowrap md:flex-wrap overflow-x-auto gap-1.5 mb-2 shrink-0" role="group" aria-label="Check-in and icebreaker prompts">${[["topic","Share my topic"],["goal","Set 25-minute focus goal"],["cheer","Send encouragement"],["check","Check in"]].map(c=>`<button data-a="ice" data-k="${c[0]}" class="px-2.5 py-1 rounded-full border border-iit-maroon text-iit-maroon text-[11px] font-bold hover:bg-red-50">${c[1]}</button>`).join("")}</div>
-<form data-form="msg" class="flex gap-2 shrink-0" novalidate><input id="msg" maxlength="300" autocomplete="off" aria-label="Message" placeholder="Write a message to the group" class="${INP}"><button class="${BTN}">Send</button></form><p id="e-msg" class="${ERR}" role="alert"></p><p class="text-[10px] text-slate-400">Aralync is for studying. Flirty or sexual messages are blocked, and rude words are hidden.</p>`;await pollChat()}
-const msgH=m=>{if(m.kind==="sys")return`<li data-mid="${m.id}" class="self-center text-[11px] text-slate-500">${esc(m.body)}</li>`;const cls=`max-w-[80%] px-3 py-1.5 rounded-2xl text-sm ${m.mine?"self-end bg-iit-maroon text-white":"self-start bg-slate-100"}`;
-if(m.deleted)return`<li data-mid="${m.id}" data-mine="${m.mine?1:0}" data-del="1" class="${cls} italic opacity-70">Message deleted</li>`;
-const body=m.kind==="spot"?`<div class="bg-white text-slate-900 rounded-lg p-2 text-xs"><strong>${esc(m.body)}</strong><br>${m.spot?esc((Z[m.spot.zone]||[""])[0])+", "+esc(m.spot.noise):""}</div>`:esc(m.body),canDel=m.mine||(gid&&gOwner===me.id);
-return`<li data-mid="${m.id}" data-mine="${m.mine?1:0}" class="${cls}">${m.name&&!m.mine?`<span class="block text-[11px] font-bold text-iit-maroon">${esc(m.name)}</span>`:""}${body}<div class="flex items-center gap-2 text-[10px] opacity-70"><time>${new Date(m.ts).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}</time>${canDel?`<button data-a="delmsg" data-mid="${m.id}" aria-label="Delete message" class="underline hover:opacity-100">Delete</button>`:""}</div></li>`};
-// Seen markers, deleted messages and the typing line, refreshed on every poll.
-function decorate(d,el){if(d.deleted)for(const mid of d.deleted){const li=el.querySelector(`[data-mid="${mid}"]`);if(li&&!li.dataset.del){li.dataset.del="1";li.classList.add("italic","opacity-70");li.textContent="Message deleted"}}
-el.querySelectorAll(".seen-tag").forEach(x=>x.remove());const mine=[...el.querySelectorAll('li[data-mine="1"]:not([data-del])')],last=mine[mine.length-1];
-if(last){const mid=+last.dataset.mid;let txt="";if(d.seen_upto!==undefined){if(d.seen_upto>=mid)txt="Seen"}else if(d.reads&&d.reads.length){const who=d.reads.filter(r=>r.read_id>=mid).map(r=>(gmem.find(x=>x.id===r.id)||{}).name).filter(Boolean);if(who.length)txt=who.length===d.reads.length&&who.length>1?"Seen by everyone":"Seen by "+who.join(", ")}
-if(txt)last.insertAdjacentHTML("afterend",`<li class="seen-tag self-end text-[10px] text-slate-400 -mt-1">${esc(txt)}</li>`)}
-const ty=$("#typing");if(ty){const n=d.typing||[];ty.textContent=n.length?(n.length===1?n[0]+" is typing…":n.slice(0,2).join(" and ")+(n.length>2?" and others":"")+" are typing…"):""}}
+<div id="composer-bar" class="hidden shrink-0 mb-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 border-l-4 border-iit-maroon flex items-center justify-between gap-2 text-xs"></div>
+<form data-form="msg" class="flex gap-2 shrink-0" novalidate><input id="msg" maxlength="300" autocomplete="off" aria-label="Message" placeholder="Write a message to the group" class="${INP}"><button id="msg-submit" class="${BTN}">Send</button></form><p id="e-msg" class="${ERR}" role="alert"></p><p class="text-[10px] text-slate-400">Aralync is for studying. Flirty or sexual messages are blocked, and rude words are hidden.</p>`;await pollChat()}
+const replyH=(r,mine)=>{
+  if(!r)return"";
+  const box=`mb-1 px-2 py-1 rounded-lg border-l-2 text-[11px] leading-snug text-left w-full ${mine?"bg-black/20 border-iit-gold text-red-50":"bg-white/90 border-iit-maroon text-slate-600"}`;
+  if(r.gone)return`<div class="${box} italic opacity-80">Original message unavailable</div>`;
+  if(r.blocked)return`<div class="${box} italic opacity-80">Message from a blocked user</div>`;
+  if(r.deleted)return`<div data-reply-id="${r.id}" data-delq="1" class="${box} italic opacity-80"><span class="block font-bold not-italic">${esc(r.name)}</span><span class="reply-snippet block truncate">Message deleted</span></div>`;
+  return`<button type="button" data-a="jumpto" data-target="${r.id}" data-reply-id="${r.id}" class="${box} block hover:opacity-90 cursor-pointer"><span class="block font-bold truncate">${esc(r.name)}</span><span class="reply-snippet block truncate opacity-90">${esc(r.body)}</span></button>`;
+};
+const msgH=m=>{
+  if(m.kind==="sys")return`<li data-mid="${m.id}" data-kind="sys" class="self-center text-[11px] text-slate-500">${esc(m.body)}</li>`;
+  const cls=`max-w-[80%] px-3 py-1.5 rounded-2xl text-sm ${m.mine?"self-end bg-iit-maroon text-white":"self-start bg-slate-100"}`;
+  if(m.deleted)return`<li data-mid="${m.id}" data-mine="${m.mine?1:0}" data-del="1" class="${cls} italic opacity-70">Message deleted</li>`;
+  const peerName=m.name||((MT.find(x=>x.link===active)||{}).buddy||{}).name||"Buddy";
+  const body=m.kind==="spot"?`<div class="bg-white text-slate-900 rounded-lg p-2 text-xs"><strong>${esc(m.body)}</strong><br>${m.spot?esc((Z[m.spot.zone]||[""])[0])+", "+esc(m.spot.noise):""}</div>`:esc(m.body);
+  const canDel=m.mine||(gid&&gOwner===me.id),canEdit=m.mine&&m.kind==="text";
+  return`<li data-mid="${m.id}" data-mine="${m.mine?1:0}" data-kind="${esc(m.kind)}" data-edited="${m.edited||0}" data-sender="${esc(m.mine?"You":peerName)}" class="${cls}">${m.name&&!m.mine?`<span class="block text-[11px] font-bold text-iit-maroon">${esc(m.name)}</span>`:""}${replyH(m.reply,m.mine)}<div class="msg-body break-words">${body}</div><div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] opacity-75 mt-0.5"><time>${new Date(m.ts).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}</time><span class="edited-tag${m.edited?"":" hidden"}">(edited)</span><button type="button" data-a="replymsg" data-mid="${m.id}" aria-label="Reply to message" class="underline hover:opacity-100">Reply</button>${canEdit?`<button type="button" data-a="editmsg" data-mid="${m.id}" aria-label="Edit message" class="underline hover:opacity-100">Edit</button>`:""}${canDel?`<button type="button" data-a="delmsg" data-mid="${m.id}" aria-label="Delete message" class="underline hover:opacity-100">Delete</button>`:""}</div></li>`;
+};
+// Seen markers, deleted/edited messages, reply-quote syncing and typing line, refreshed on every poll.
+function decorate(d,el){
+  if(d.deleted)for(const mid of d.deleted){
+    const li=el.querySelector(`li[data-mid="${mid}"]`);
+    if(li&&!li.dataset.del){li.dataset.del="1";li.classList.add("italic","opacity-70");li.textContent="Message deleted"}
+    el.querySelectorAll(`[data-reply-id="${mid}"]`).forEach(q=>{
+      if(q.dataset.delq)return;
+      q.dataset.delq="1";
+      const sn=q.querySelector(".reply-snippet");if(sn)sn.textContent="Message deleted";
+      q.classList.add("italic","opacity-80");
+      if(q.tagName==="BUTTON"){q.removeAttribute("data-a");q.classList.remove("cursor-pointer","hover:opacity-90");q.disabled=true}
+    });
+    if(editId===mid){editId=null;const inp=$("#msg");if(inp)inp.value="";syncComposer();toast("That message was deleted.",1)}
+    if(replyTo&&replyTo.id===mid){replyTo=null;syncComposer();toast("The message you were replying to was deleted.",1)}
+  }
+  if(d.edited)for(const ed of d.edited){
+    const li=el.querySelector(`li[data-mid="${ed.id}"]`);
+    if(li&&!li.dataset.del&&+li.dataset.edited!==ed.edited){
+      li.dataset.edited=String(ed.edited);
+      const mb=li.querySelector(".msg-body");if(mb)mb.textContent=ed.body;
+      const et=li.querySelector(".edited-tag");if(et)et.classList.remove("hidden");
+    }
+    el.querySelectorAll(`[data-reply-id="${ed.id}"] .reply-snippet`).forEach(sn=>{
+      if(!sn.closest("[data-delq]"))sn.textContent=ed.body.slice(0,120);
+    });
+    if(replyTo&&replyTo.id===ed.id){
+      const nextPrev=ed.body.replace(/\s+/g," ").trim().slice(0,90);
+      if(replyTo.preview!==nextPrev){replyTo.preview=nextPrev;syncComposer()}
+    }
+  }
+  el.querySelectorAll(".seen-tag").forEach(x=>x.remove());
+  const mine=[...el.querySelectorAll('li[data-mine="1"]:not([data-del])')],last=mine[mine.length-1];
+  if(last){const mid=+last.dataset.mid;let txt="";if(d.seen_upto!==undefined){if(d.seen_upto>=mid)txt="Seen"}else if(d.reads&&d.reads.length){const who=d.reads.filter(r=>r.read_id>=mid).map(r=>(gmem.find(x=>x.id===r.id)||{}).name).filter(Boolean);if(who.length)txt=who.length===d.reads.length&&who.length>1?"Seen by everyone":"Seen by "+who.join(", ")}if(txt)last.insertAdjacentHTML("afterend",`<li class="seen-tag self-end text-[10px] text-slate-400 -mt-1">${esc(txt)}</li>`)}
+  const ty=$("#typing");if(ty){const n=d.typing||[];ty.textContent=n.length?(n.length===1?n[0]+" is typing…":n.slice(0,2).join(" and ")+(n.length>2?" and others":"")+" are typing…"):""}
+}
 function typePing(){if(Date.now()-lastTyp<2500||!(gid||active))return;lastTyp=Date.now();fetch("/api"+cpath()+"/typing",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}).catch(()=>{})}
 const pollChat=()=>(pq=pq.then(doPoll,doPoll));
 async function doPoll(){const id=gid||active,ep=epoch;if(!id||!$("#msgs"))return;try{const d=await api("GET",`${cpath()}?after=${lastId}&read=${chatVisible()?1:0}`);if(ep!==epoch)return;const el=$("#msgs");if(!el)return;
 if(d.group){gmem=d.members;gOwner=d.group.owner;gMax=d.group.max||GMAX;gOpen=!!d.group.open;const sb=$("#gsub");if(sb){const j=gmem.filter(x=>x.status==="joined").length,iv=gmem.length-j;sb.textContent=(gOpen?"Open group, ":"")+`${j} of ${gMax} people`+(iv?`, ${iv} invited`:"")}}
-const fresh=d.messages.filter(m=>!el.querySelector(`[data-mid="${m.id}"]`));if(fresh.length){const bottom=el.scrollHeight-el.scrollTop-el.clientHeight<80||!lastId;const ph=$("#ph");if(ph)ph.remove();el.insertAdjacentHTML("beforeend",fresh.map(msgH).join(""));if(bottom)el.scrollTop=el.scrollHeight}
-if(d.messages.length)lastId=Math.max(lastId,d.messages[d.messages.length-1].id);else if(!lastId&&!el.children.length)el.innerHTML='<li id="ph" class="self-center text-xs text-slate-400">Say hi or use a prompt below.</li>';timerEnd=d.timer_end;tick();decorate(d,el)}catch(e){if(e.status===404&&ep===epoch){active=null;gid=null;loadThreads(true)}}}
+const fresh=d.messages.filter(m=>!el.querySelector(`li[data-mid="${m.id}"]`));if(fresh.length){const bottom=el.scrollHeight-el.scrollTop-el.clientHeight<80||!lastId;const ph=$("#ph");if(ph)ph.remove();el.insertAdjacentHTML("beforeend",fresh.map(msgH).join(""));if(bottom)el.scrollTop=el.scrollHeight}
+if(d.messages.length)lastId=Math.max(lastId,d.messages[d.messages.length-1].id);else if(!lastId&&!el.children.length)el.innerHTML='<li id="ph" class="self-center text-xs text-slate-400">Say hi or use a prompt below.</li>';timerEnd=d.timer_end;tick();decorate(d,el)}catch(e){if(e.status===404&&ep===epoch){active=null;gid=null;replyTo=null;editId=null;loadThreads(true)}}}
 function tick(){const t=$("#tbar");if(!t)return;const left=timerEnd-Date.now();if(left>0){const s=Math.ceil(left/1e3);t.classList.remove("hidden");t.innerHTML=`<span>Focus sprint: ${Math.floor(s/60)}:${String(s%60).padStart(2,"0")} left</span><button data-a="tstop" class="${BTN2} !py-0.5">Stop</button>`}else t.classList.add("hidden")}
 setInterval(tick,1000);
 async function send(body,spot){if(sending)return;sending=true;try{const r=await tryit(()=>api("POST",cpath(),spot?{spot}:{body}));if(r)await pollChat();return r}finally{sending=false}}
@@ -563,6 +640,37 @@ async vresend(d){await tryit(()=>api("POST","/verify/resend",{email:d.email}),"I
 notifOn:async()=>{try{const p=await Notification.requestPermission();toast(p==="granted"?"Notifications are on.":"Notifications are blocked. You can allow them in your browser settings.",p!=="granted")}catch{}notifBar()},
 notifOff(){try{localStorage.setItem("ss-notif-off","1")}catch{}$("#notif-bar").classList.add("hidden")},
 delmsg(d){confirmD("Delete message?","It will be removed for everyone in this chat.","Delete",async()=>{await tryit(()=>api("DELETE",`${cpath()}/msg/${d.mid}`),"Message deleted");pollChat()})},
+replymsg(d){
+  const li=document.querySelector(`#msgs li[data-mid="${d.mid}"]`);
+  if(!li||li.dataset.del||li.dataset.kind==="sys")return;
+  const inp=$("#msg");
+  if(editId){editId=null;if(inp)inp.value=""}
+  const isSpot=li.dataset.kind==="spot";
+  const raw=isSpot?("Shared spot: "+((li.querySelector(".msg-body strong")||{}).textContent||"")):((li.querySelector(".msg-body")||{}).textContent||"");
+  replyTo={id:+d.mid,name:li.dataset.mine==="1"?"You":(li.dataset.sender||"Student"),preview:raw.replace(/\s+/g," ").trim().slice(0,90)};
+  fail("msg","");syncComposer();if(inp)inp.focus();
+},
+editmsg(d){
+  const li=document.querySelector(`#msgs li[data-mid="${d.mid}"]`);
+  if(!li||li.dataset.del||li.dataset.mine!=="1"||li.dataset.kind!=="text")return;
+  replyTo=null;editId=+d.mid;
+  const body=(li.querySelector(".msg-body")||{}).textContent||"",inp=$("#msg");
+  if(inp){inp.value=body;inp.focus();inp.setSelectionRange(body.length,body.length)}
+  fail("msg","");syncComposer();
+},
+cancelmode(){
+  const wasEdit=!!editId;
+  replyTo=null;editId=null;
+  const inp=$("#msg");
+  if(wasEdit&&inp)inp.value="";
+  fail("msg","");syncComposer();if(inp)inp.focus();
+},
+jumpto(d){
+  const li=document.querySelector(`#msgs li[data-mid="${d.target}"]`);
+  if(!li||li.dataset.del)return toast("Original message is no longer available.");
+  li.scrollIntoView({behavior:"smooth",block:"center"});
+  li.classList.remove("msg-flash");void li.offsetWidth;li.classList.add("msg-flash");
+},
 blockD(d){confirmD("Block this student?","They won't be able to find, message or invite you, and your chat with them will be deleted. You can unblock them later in Edit profile.","Block",async()=>{const r=await tryit(()=>api("POST","/block",{id:+d.id}),"Student blocked");if(!r)return;if(view==="chats")loadThreads(true);else if(view==="discover")loadBuddies();else if(view==="home")vHome();else if(view==="profile")vProfile()})},
 async unblock(d){await tryit(()=>api("POST","/unblock",{id:+d.id}),"Student unblocked");loadBlocks()},
 gopen(d){gid=+d.id;active=null;mobChat=true;setMob(true);openGroup(gid)},
@@ -622,11 +730,47 @@ const img=new Image(),url=URL.createObjectURL(f);img.onload=async()=>{const c=do
 Object.assign(acts,{view:d=>viewUser(+d.id),ptab(d){profTab=d.t;vProfile()},async hdo(d){await acts[d.do](d);vHome()},async mact(d){if(d.do==="open"){closeModal();return acts.open(d)}await acts[d.do](d);viewUser(+d.id);if(view==="home")vHome()},async rmav(){const r=await tryit(()=>api("DELETE","/me/avatar"),"Photo removed");if(r){me.av=0;me.avatar_status="none";navAv();vProfile()}}});
 document.addEventListener("change",e=>{if(e.target.id==="av-file")uploadAv(e.target.files[0])});
 document.addEventListener("click",e=>{if(e.target===$("#modal"))return closeModal();const el=e.target.closest("[data-a]");if(el&&acts[el.dataset.a])acts[el.dataset.a](el.dataset)});
-document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();const g=e.target.closest&&e.target.closest("g[data-a]");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();acts.zone(g.dataset)}});
-let dt;document.addEventListener("input",e=>{const t=e.target,v=t.type==="checkbox"?t.checked:t.value;if(t.id==="msg")typePing();if(t.dataset.adm){admQ=v;clearTimeout(dt);dt=setTimeout(admLoad,250)}if(t.dataset.f){F[t.dataset.f]=v;clearTimeout(dt);dt=setTimeout(loadBuddies,200)}if(t.dataset.s){SF[t.dataset.s]=t.dataset.s==="wifi"?+v:v;clearTimeout(dt);dt=setTimeout(loadSpots,200)}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("#modal").classList.contains("hidden"))closeModal();else if(editId||replyTo)acts.cancelmode()}const g=e.target.closest&&e.target.closest("g[data-a]");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();acts.zone(g.dataset)}});
+let dt;document.addEventListener("input",e=>{const t=e.target,v=t.type==="checkbox"?t.checked:t.value;if(t.id==="msg"&&!editId)typePing();if(t.dataset.adm){admQ=v;clearTimeout(dt);dt=setTimeout(admLoad,250)}if(t.dataset.f){F[t.dataset.f]=v;clearTimeout(dt);dt=setTimeout(loadBuddies,200)}if(t.dataset.s){SF[t.dataset.s]=t.dataset.s==="wifi"?+v:v;clearTimeout(dt);dt=setTimeout(loadSpots,200)}});
 const fail=(id,m)=>{const e=$("#e-"+id);if(e)e.textContent=m||"";const i=$("#"+id);if(i)m?i.setAttribute("aria-invalid","true"):i.removeAttribute("aria-invalid");return!m};
 document.addEventListener("submit",async e=>{const f=e.target,k=f.dataset.form;if(!k)return;e.preventDefault();const g=i=>$("#"+i).value;
-if(k==="msg"){const x=g("msg").trim();if(!x)return fail("msg","Type a message first.");fail("msg","");if(sending)return;sending=true;const inp=$("#msg");inp.value="";lastTyp=0;let r;try{r=await tryit(()=>api("POST",cpath(),{body:x}).catch(er=>{if(er.status===400||er.status===429)fail("msg",er.message);throw er}))}finally{sending=false}if(r&&r.masked)toast("Some words were hidden because they aren’t allowed here.");if(r)await pollChat();else if(!inp.value)inp.value=x;inp.focus()}
+if(k==="msg"){
+  const x=g("msg").trim();
+  if(!x)return fail("msg","Type a message first.");
+  fail("msg","");
+  if(sending)return;
+  sending=true;
+  const inp=$("#msg"),wasEdit=editId,wasReply=replyTo;
+  let errSt=0;
+  inp.value="";lastTyp=0;
+  let r;
+  try{
+    if(wasEdit){
+      r=await tryit(()=>api("PUT",`${cpath()}/msg/${wasEdit}`,{body:x}).catch(er=>{errSt=er.status;if(er.status===400||er.status===429)fail("msg",er.message);throw er}));
+    }else{
+      const payload=wasReply?{body:x,reply_to:wasReply.id}:{body:x};
+      r=await tryit(()=>api("POST",cpath(),payload).catch(er=>{errSt=er.status;if(er.status===400||er.status===429)fail("msg",er.message);throw er}));
+    }
+  }finally{sending=false}
+  if(r){
+    if(wasEdit){
+      editId=null;
+      toast(r.masked?"Message updated (some words were hidden).":r.unchanged?"No changes made.":"Message updated");
+    }else{
+      if(wasReply)replyTo=null;
+      if(r.masked)toast("Some words were hidden because they aren’t allowed here.");
+    }
+    syncComposer();
+    await pollChat();
+  }else{
+    if(!inp.value)inp.value=x;
+    if(errSt===403||errSt===404){editId=null;replyTo=null}
+    else if(wasEdit){editId=wasEdit}
+    else if(wasReply){replyTo=wasReply}
+    syncComposer();
+  }
+  inp.focus();
+}
 else if(k==="group"){const n=g("gname").trim(),ids=[...f.querySelectorAll("[name=gm]:checked")].map(x=>+x.value),o1=fail("gname",n.length<2?"Give the group a name (2 to 40 characters).":""),open=!!($("#gopen")&&$("#gopen").checked),o2=fail("gm",ids.length||open?"":"Pick at least one buddy, or make it an open group.");if(!(o1&&o2))return;
 const r=await tryit(()=>api("POST","/groups",{name:n,members:ids,open}).catch(er=>{fail(/name/i.test(er.message)?"gname":"gm",er.message);throw er}),"Group created. Invites sent.");if(r){closeModal();gid=r.id;active=null;mobChat=true;setMob(true);loadThreads(true)}}
 else if(k==="ginvite"){const ids=[...f.querySelectorAll("[name=gi]:checked")].map(x=>+x.value);if(!fail("gi",ids.length?"":"Pick at least one buddy."))return;const r=await tryit(()=>api("POST",`/group/${gid}/invite`,{ids}).catch(er=>{fail("gi",er.message);throw er}),"Invites sent");if(r){closeModal();pollChat();loadThreads(false)}}
