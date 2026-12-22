@@ -71,15 +71,365 @@
     </div>
   </div>
 
+  <!-- PRODUCT LANDING PAGE -->
+  <div id="landing-screen" class="hidden fixed inset-0 z-30 bg-slate-50 overflow-y-auto scroll-smooth custom-scroll">
+    <!-- Top Navigation -->
+    <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200" style="padding-top:env(safe-area-inset-top)">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <a href="#lp-top" onclick="event.preventDefault();window.scrollLandingTo('lp-top')" class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-iit-maroon text-iit-gold font-black text-base flex items-center justify-center shadow shrink-0 ring-2 ring-iit-gold/60">AL</div>
+          <div class="min-w-0">
+            <div class="font-extrabold text-sm sm:text-base text-slate-900 leading-tight truncate">MSU-IIT Aralync</div>
+            <div class="text-[10px] font-semibold text-iit-maroon truncate">Campus Study Buddy &amp; Spot Finder</div>
+          </div>
+        </a>
+
+        <nav class="hidden md:flex items-center gap-6 text-xs font-bold text-slate-600" aria-label="Landing sections">
+          <a href="#lp-problem" onclick="event.preventDefault();window.scrollLandingTo('lp-problem')" class="hover:text-iit-maroon transition">Problem &amp; Solution</a>
+          <a href="#lp-features" onclick="event.preventDefault();window.scrollLandingTo('lp-features')" class="hover:text-iit-maroon transition">Features</a>
+          <a href="#lp-benefits" onclick="event.preventDefault();window.scrollLandingTo('lp-benefits')" class="hover:text-iit-maroon transition">Benefits</a>
+          <a href="#lp-demo" onclick="event.preventDefault();window.scrollLandingTo('lp-demo')" class="hover:text-iit-maroon transition">Demo</a>
+          <a href="#lp-team" onclick="event.preventDefault();window.scrollLandingTo('lp-team')" class="hover:text-iit-maroon transition">Team</a>
+        </nav>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="lp-nav-login" onclick="window.openAuth('login')" class="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-700 transition">Log In</button>
+          <button type="button" id="lp-nav-cta" onclick="window.openAuth('register')" class="px-4 py-2 rounded-xl bg-iit-maroon hover:bg-iit-dark text-white text-xs font-extrabold shadow-sm transition">Try the App</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section id="lp-top" class="relative overflow-hidden bg-gradient-to-br from-iit-maroon via-iit-dark to-slate-950 text-white">
+      <div class="absolute inset-0 opacity-15 pointer-events-none" style="background-image:radial-gradient(#F5B800 1px, transparent 1px);background-size:26px 26px;"></div>
+      <div class="relative max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24 grid lg:grid-cols-[1.2fr_0.8fr] gap-10 items-center">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[11px] font-bold text-iit-gold mb-5">
+            <span class="w-2 h-2 rounded-full bg-iit-gold"></span>
+            Built for MSU-IIT Students · CCC100 Educational Prototype
+          </div>
+          <h1 class="text-3xl sm:text-5xl font-black tracking-tight leading-[1.1]">
+            Find Your Study Rhythm Across <span class="text-iit-gold">MSU-IIT.</span>
+          </h1>
+          <p class="mt-4 text-sm sm:text-base text-red-100/95 max-w-xl leading-relaxed">
+            MSU-IIT Aralync matches you with compatible study buddies across all 7 colleges, helps you locate campus study spots, and keeps every session focused with synced 25-minute sprints.
+          </p>
+          <div class="mt-7 flex flex-wrap items-center gap-3">
+            <button type="button" id="lp-hero-cta" onclick="window.openAuth('register')" class="px-6 py-3 rounded-2xl bg-iit-gold hover:bg-iit-goldDark text-iit-maroon text-sm font-black shadow-lg transition">
+              Get Started — Try the App &rarr;
+            </button>
+            <a href="#lp-demo" onclick="event.preventDefault();window.scrollLandingTo('lp-demo')" class="px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/25 text-white text-sm font-bold transition">
+              Watch Product Demo
+            </a>
+          </div>
+
+          <div class="mt-10 pt-6 border-t border-white/15 grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div>
+              <div id="lp-colleges-count" class="text-2xl font-black text-iit-gold">7</div>
+              <div class="text-[11px] text-red-100/80 font-medium">MSU-IIT Colleges</div>
+            </div>
+            <div>
+              <div id="lp-spots-count" class="text-2xl font-black text-iit-gold">11</div>
+              <div class="text-[11px] text-red-100/80 font-medium">Campus Study Spots</div>
+            </div>
+            <div>
+              <div class="text-2xl font-black text-iit-gold">25 min</div>
+              <div class="text-[11px] text-red-100/80 font-medium">Synced Focus Sprints</div>
+            </div>
+            <div>
+              <div class="text-2xl font-black text-iit-gold">Up to 15</div>
+              <div class="text-[11px] text-red-100/80 font-medium">Open Study Groups</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Product Preview Card -->
+        <div class="bg-white text-slate-900 rounded-3xl shadow-2xl border border-white/20 p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-iit-maroon text-iit-gold font-black text-xs flex items-center justify-center">AL</div>
+              <div>
+                <div class="text-xs font-extrabold text-slate-900">Smart Study Match</div>
+                <div class="text-[11px] text-slate-500">Ranked by program, vibe &amp; schedule</div>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-green-100 text-green-800 text-[11px] font-extrabold">90% Match</span>
+          </div>
+
+          <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-sm font-extrabold text-slate-900">CCS · BS Information Technology</div>
+                <div class="text-xs text-slate-500">Quiet Pomodoro · Evening Study Window</div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <span class="px-2 py-0.5 rounded-full bg-red-50 text-iit-maroon text-[11px] font-bold">Same program</span>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">Same study vibe</span>
+              <span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[11px] font-bold">Shared: Coffee, Lo-fi</span>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-iit-maroon">Suggested Campus Spot</span>
+              <span class="px-2 py-0.5 rounded-full bg-green-100 text-green-800 text-[10px] font-bold">Open Now</span>
+            </div>
+            <div class="text-sm font-extrabold text-slate-900">The Lounge — Main Library, 3rd Floor</div>
+            <div class="text-xs text-slate-600">Silent &amp; collaborative zones · Power outlets · High-top desks</div>
+          </div>
+
+          <div class="rounded-2xl bg-iit-maroon text-white px-4 py-3 flex items-center justify-between text-xs">
+            <span class="font-bold">Focus Sprint Ready</span>
+            <span class="px-2.5 py-1 rounded-lg bg-iit-gold text-iit-maroon font-black">25:00 Timer</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Problem & Proposed Solution -->
+    <section id="lp-problem" class="max-w-6xl mx-auto px-4 sm:px-6 py-16">
+      <div class="text-center max-w-2xl mx-auto mb-10">
+        <span class="inline-block px-3 py-1 rounded-full bg-red-50 text-iit-maroon text-[11px] font-extrabold uppercase tracking-wider">Why Aralync Exists</span>
+        <h2 class="mt-2 text-2xl sm:text-3xl font-black text-slate-900">The Problem &amp; Our Proposed Solution</h2>
+        <p class="mt-2 text-sm text-slate-600">Designed around the everyday study friction faced by MSU-IIT students across Tibanga and Hinaplanon campuses.</p>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-6">
+        <article class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-7 border-t-4 border-t-slate-400">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-extrabold mb-4">The Problem</div>
+          <h3 class="text-xl font-extrabold text-slate-900">Studying alone is tough—finding the right partner and spot is even tougher.</h3>
+          <ul class="mt-4 space-y-3 text-sm text-slate-600">
+            <li class="flex gap-2.5"><span class="text-iit-maroon font-black">&bull;</span><span><strong>Scattered coordination:</strong> Students rely on random group chats or luck to find classmates who share the same schedule and study style.</span></li>
+            <li class="flex gap-2.5"><span class="text-iit-maroon font-black">&bull;</span><span><strong>Uncertain campus spaces:</strong> It takes trial and error to know which MSU-IIT libraries or lounges are open, quiet, or equipped with power outlets and reliable Wi-Fi.</span></li>
+            <li class="flex gap-2.5"><span class="text-iit-maroon font-black">&bull;</span><span><strong>Off-topic distractions:</strong> General social apps mix studying with non-academic chatter, making it harder to stay safe and accountable during exams.</span></li>
+          </ul>
+        </article>
+
+        <article class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-7 border-t-4 border-t-iit-maroon">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-50 text-iit-maroon text-xs font-extrabold mb-4">Proposed Solution</div>
+          <h3 class="text-xl font-extrabold text-slate-900">One focused campus platform for matching, messaging, and study spot discovery.</h3>
+          <ul class="mt-4 space-y-3 text-sm text-slate-600">
+            <li class="flex gap-2.5"><span class="text-iit-goldDark font-black">&#10003;</span><span><strong>Compatibility-ranked discovery:</strong> Pairs MSU-IIT students using program, college, study vibe, availability window, and shared interests.</span></li>
+            <li class="flex gap-2.5"><span class="text-iit-goldDark font-black">&#10003;</span><span><strong>Structured study chats:</strong> Supports moderated 1-on-1 and group chats with built-in 25-minute Pomodoro focus sprints and academic icebreakers.</span></li>
+            <li class="flex gap-2.5"><span class="text-iit-goldDark font-black">&#10003;</span><span><strong>Campus study spot directory:</strong> Maps real MSU-IIT libraries and lounges with filters for noise level, Wi-Fi, outlets, open hours, and student tips.</span></li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- Key Features -->
+    <section id="lp-features" class="bg-white border-y border-slate-200 py-16">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <div class="text-center max-w-2xl mx-auto mb-10">
+          <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-[11px] font-extrabold uppercase tracking-wider">Key Features</span>
+          <h2 class="mt-2 text-2xl sm:text-3xl font-black text-slate-900">Everything Built Into MSU-IIT Aralync</h2>
+          <p class="mt-2 text-sm text-slate-600">Every feature below is live and working inside the web application.</p>
+        </div>
+
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <article class="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+            <div class="w-10 h-10 rounded-xl bg-iit-maroon text-iit-gold flex items-center justify-center font-black text-sm mb-3">01</div>
+            <h3 class="font-extrabold text-base text-slate-900">Smart Buddy Matching</h3>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">Calculates a transparent compatibility score from your program, college, study vibe (e.g., Quiet Pomodoro or Exam cramming), availability window, and interests.</p>
+          </article>
+
+          <article class="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+            <div class="w-10 h-10 rounded-xl bg-iit-maroon text-iit-gold flex items-center justify-center font-black text-sm mb-3">02</div>
+            <h3 class="font-extrabold text-base text-slate-900">1-on-1 &amp; Group Study Chats</h3>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">Message matched buddies directly, create invite-only groups (up to 5), or join open study groups (up to 15) with replies, message editing, read receipts, and typing indicators.</p>
+          </article>
+
+          <article class="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+            <div class="w-10 h-10 rounded-xl bg-iit-maroon text-iit-gold flex items-center justify-center font-black text-sm mb-3">03</div>
+            <h3 class="font-extrabold text-base text-slate-900">25-Minute Focus Sprints</h3>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">Start a synchronized 25-minute Pomodoro timer right inside any 1-on-1 or group chat, paired with one-tap topic sharing, encouragement, and wellness check-ins.</p>
+          </article>
+
+          <article class="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+            <div class="w-10 h-10 rounded-xl bg-iit-maroon text-iit-gold flex items-center justify-center font-black text-sm mb-3">04</div>
+            <h3 class="font-extrabold text-base text-slate-900">Interactive Campus Spot Map</h3>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">Explore MSU-IIT libraries and lounges across 9 campus zones, filter by noise, power outlets, Wi-Fi, and open hours, add student tips, and suggest spots directly in chat.</p>
+          </article>
+
+          <article class="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+            <div class="w-10 h-10 rounded-xl bg-iit-maroon text-iit-gold flex items-center justify-center font-black text-sm mb-3">05</div>
+            <h3 class="font-extrabold text-base text-slate-900">Academic-First Moderation</h3>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">Blocks flirty, sexual, or contact-sharing messages, masks profanity, curbs spam, and equips students with block/report controls backed by admin review.</p>
+          </article>
+
+          <article class="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+            <div class="w-10 h-10 rounded-xl bg-iit-maroon text-iit-gold flex items-center justify-center font-black text-sm mb-3">06</div>
+            <h3 class="font-extrabold text-base text-slate-900">Private Student Accounts</h3>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">School ID and email verification keep accounts grounded in campus identity while keeping your ID and email hidden from other students.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Benefits to Intended Users -->
+    <section id="lp-benefits" class="max-w-6xl mx-auto px-4 sm:px-6 py-16">
+      <div class="text-center max-w-2xl mx-auto mb-10">
+        <span class="inline-block px-3 py-1 rounded-full bg-red-50 text-iit-maroon text-[11px] font-extrabold uppercase tracking-wider">Student Impact</span>
+        <h2 class="mt-2 text-2xl sm:text-3xl font-black text-slate-900">Benefits for MSU-IIT Students</h2>
+      </div>
+
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 border-t-4 border-t-iit-gold">
+          <h3 class="font-extrabold text-sm text-slate-900">Save Time Before Every Session</h3>
+          <p class="text-xs text-slate-600 mt-2 leading-relaxed">Skip the back-and-forth of asking who is free and which library is open—check matches and campus spots in one place.</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 border-t-4 border-t-iit-maroon">
+          <h3 class="font-extrabold text-sm text-slate-900">Stay Accountable Together</h3>
+          <p class="text-xs text-slate-600 mt-2 leading-relaxed">Shared 25-minute focus sprints and support check-in tags help turn stressful deadlines into manageable study blocks.</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 border-t-4 border-t-iit-gold">
+          <h3 class="font-extrabold text-sm text-slate-900">Study in a Safer Space</h3>
+          <p class="text-xs text-slate-600 mt-2 leading-relaxed">Automated chat safety rules, photo moderation, and instant blocking keep the focus strictly on learning.</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 border-t-4 border-t-iit-maroon">
+          <h3 class="font-extrabold text-sm text-slate-900">Connect Across 7 Colleges</h3>
+          <p class="text-xs text-slate-600 mt-2 leading-relaxed">Meet study partners inside your own major or collaborate across CCS, COE, CSM, CEBA, CASS, CED, and CON.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Product Demo Video Section -->
+    <section id="lp-demo" class="bg-slate-900 text-white py-16">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6">
+        <div class="text-center max-w-2xl mx-auto mb-8">
+          <span class="inline-block px-3 py-1 rounded-full bg-iit-gold/20 text-iit-gold text-[11px] font-extrabold uppercase tracking-wider">Product Walkthrough</span>
+          <h2 class="mt-2 text-2xl sm:text-3xl font-black">See MSU-IIT Aralync in Action</h2>
+          <p class="mt-2 text-sm text-slate-300">Watch our full product demo covering account setup, study buddy matching, moderated chats, focus sprints, and campus spot discovery.</p>
+        </div>
+
+        <div class="rounded-3xl overflow-hidden bg-black shadow-2xl border border-white/15 aspect-video">
+          <iframe
+            src="https://drive.google.com/file/d/1FZMJ64I4Gig9WlGnAef6z-Oc3xHdHtVm/preview"
+            title="MSU-IIT Aralync Product Demo Video"
+            class="w-full h-full border-0"
+            allow="autoplay; fullscreen"
+            allowfullscreen
+            loading="lazy">
+          </iframe>
+        </div>
+
+        <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <a href="https://drive.google.com/file/d/1FZMJ64I4Gig9WlGnAef6z-Oc3xHdHtVm/view" target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs sm:text-sm font-bold transition">
+            Open Demo Video in Google Drive &#8599;
+          </a>
+          <button type="button" id="lp-demo-cta" onclick="window.openAuth('register')" class="px-5 py-2.5 rounded-xl bg-iit-gold hover:bg-iit-goldDark text-iit-maroon text-xs sm:text-sm font-black shadow transition">
+            Try the Live App Now &rarr;
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Development Team & Course Acknowledgment -->
+    <section id="lp-team" class="max-w-6xl mx-auto px-4 sm:px-6 py-16">
+      <div class="text-center max-w-2xl mx-auto mb-10">
+        <span class="inline-block px-3 py-1 rounded-full bg-red-50 text-iit-maroon text-[11px] font-extrabold uppercase tracking-wider">Development Team &amp; Course Acknowledgment</span>
+        <h2 class="mt-2 text-2xl sm:text-3xl font-black text-slate-900">Built by Section IT1B</h2>
+        <p class="mt-2 text-sm text-slate-600">
+          Developed for <strong>CCC100 — Fundamentals of Computing</strong>, College of Computer Studies (CCS), Mindanao State University – Iligan Institute of Technology (MSU-IIT).
+        </p>
+      </div>
+
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center gap-3 shadow-sm">
+          <span class="w-10 h-10 rounded-full bg-gradient-to-br from-iit-gold to-amber-300 text-iit-maroon font-black text-xs flex items-center justify-center shrink-0">CA</span>
+          <div class="min-w-0">
+            <div class="font-extrabold text-sm text-slate-900 truncate">Christian Riel S. Artiaga</div>
+            <div class="text-[11px] text-slate-500">IT1B · Development Team</div>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center gap-3 shadow-sm">
+          <span class="w-10 h-10 rounded-full bg-gradient-to-br from-iit-gold to-amber-300 text-iit-maroon font-black text-xs flex items-center justify-center shrink-0">JB</span>
+          <div class="min-w-0">
+            <div class="font-extrabold text-sm text-slate-900 truncate">Jan Clyde D. Bala</div>
+            <div class="text-[11px] text-slate-500">IT1B · Development Team</div>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center gap-3 shadow-sm">
+          <span class="w-10 h-10 rounded-full bg-gradient-to-br from-iit-gold to-amber-300 text-iit-maroon font-black text-xs flex items-center justify-center shrink-0">JC</span>
+          <div class="min-w-0">
+            <div class="font-extrabold text-sm text-slate-900 truncate">Jayden Mikel M. Cipriano</div>
+            <div class="text-[11px] text-slate-500">IT1B · Development Team</div>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center gap-3 shadow-sm">
+          <span class="w-10 h-10 rounded-full bg-gradient-to-br from-iit-gold to-amber-300 text-iit-maroon font-black text-xs flex items-center justify-center shrink-0">JD</span>
+          <div class="min-w-0">
+            <div class="font-extrabold text-sm text-slate-900 truncate">John Lester G. Delos Angeles</div>
+            <div class="text-[11px] text-slate-500">IT1B · Development Team</div>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center gap-3 shadow-sm">
+          <span class="w-10 h-10 rounded-full bg-gradient-to-br from-iit-gold to-amber-300 text-iit-maroon font-black text-xs flex items-center justify-center shrink-0">XE</span>
+          <div class="min-w-0">
+            <div class="font-extrabold text-sm text-slate-900 truncate">Xyra Rymple A. Embudo</div>
+            <div class="text-[11px] text-slate-500">IT1B · Development Team</div>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center gap-3 shadow-sm">
+          <span class="w-10 h-10 rounded-full bg-gradient-to-br from-iit-gold to-amber-300 text-iit-maroon font-black text-xs flex items-center justify-center shrink-0">MH</span>
+          <div class="min-w-0">
+            <div class="font-extrabold text-sm text-slate-900 truncate">Mark Anthony B. Habahab</div>
+            <div class="text-[11px] text-slate-500">IT1B · Development Team</div>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center gap-3 shadow-sm">
+          <span class="w-10 h-10 rounded-full bg-gradient-to-br from-iit-gold to-amber-300 text-iit-maroon font-black text-xs flex items-center justify-center shrink-0">SY</span>
+          <div class="min-w-0">
+            <div class="font-extrabold text-sm text-slate-900 truncate">Shienaya Shane A. Yangyang</div>
+            <div class="text-[11px] text-slate-500">IT1B · Development Team</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom CTA Band -->
+      <div class="mt-12 rounded-3xl bg-gradient-to-r from-iit-maroon to-iit-dark text-white p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-5 shadow-lg">
+        <div>
+          <h3 class="text-xl sm:text-2xl font-black">Ready to find your next study session?</h3>
+          <p class="text-xs sm:text-sm text-red-100 mt-1">Create a student account or log in to explore study buddies and campus spots right away.</p>
+        </div>
+        <div class="flex flex-wrap gap-2.5 shrink-0">
+          <button type="button" id="lp-bottom-login" onclick="window.openAuth('login')" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/25 text-white text-xs sm:text-sm font-bold transition">Log In</button>
+          <button type="button" id="lp-bottom-cta" onclick="window.openAuth('register')" class="px-5 py-2.5 rounded-xl bg-iit-gold hover:bg-iit-goldDark text-iit-maroon text-xs sm:text-sm font-black shadow transition">Get Started &rarr;</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Educational Prototype Statement & Footer -->
+    <footer class="bg-slate-950 text-slate-300 border-t border-slate-800">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-4">
+        <div class="rounded-2xl bg-amber-500/10 border border-amber-400/30 p-4 text-xs leading-relaxed text-amber-100">
+          <strong class="text-iit-gold">Educational Prototype Notice:</strong> MSU-IIT Aralync is an educational prototype developed by Section IT1B students for <strong>CCC100 (Fundamentals of Computing)</strong> at Mindanao State University – Iligan Institute of Technology. It is built for academic coursework and demonstration purposes and is not an official university-operated platform.
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-iit-maroon text-iit-gold font-black text-[11px] flex items-center justify-center">AL</span>
+            <span class="font-bold text-slate-200">MSU-IIT Aralync</span>
+            <span>· CCC100 Fundamentals of Computing · IT1B</span>
+          </div>
+          <a href="https://drive.google.com/file/d/1FZMJ64I4Gig9WlGnAef6z-Oc3xHdHtVm/view" target="_blank" rel="noopener noreferrer" class="text-iit-gold hover:underline font-semibold">Watch Demo Video &#8599;</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
   <!-- AUTH SCREEN (REGISTER / LOG IN) -->
   <div id="auth-screen" class="hidden fixed inset-0 z-40 bg-gradient-to-br from-iit-maroon via-iit-dark to-slate-900 overflow-y-auto p-4 sm:p-6 flex items-start sm:items-center justify-center">
     <div class="w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden my-auto">
-      <div class="bg-iit-maroon px-6 py-5 text-white flex items-center gap-3">
-        <div class="w-11 h-11 rounded-2xl bg-iit-gold text-iit-maroon font-black text-lg flex items-center justify-center shadow">AL</div>
-        <div>
-          <h1 class="text-lg font-extrabold leading-tight">MSU-IIT Aralync</h1>
-          <p class="text-[11px] text-red-100">Find real study buddies & groups across all 7 colleges</p>
+      <div class="bg-iit-maroon px-6 py-5 text-white flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-11 h-11 rounded-2xl bg-iit-gold text-iit-maroon font-black text-lg flex items-center justify-center shadow shrink-0">AL</div>
+          <div class="min-w-0">
+            <h1 class="text-lg font-extrabold leading-tight truncate">MSU-IIT Aralync</h1>
+            <p class="text-[11px] text-red-100 truncate">Find real study buddies &amp; groups across all 7 colleges</p>
+          </div>
         </div>
+        <button type="button" onclick="window.showLanding()" class="shrink-0 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold transition">&larr; Back</button>
       </div>
 
       <div class="p-6">
@@ -231,6 +581,7 @@
         <button id="nav-chats" data-a="nav" data-v="chats" class="px-3 py-1.5 rounded-xl text-xs font-bold hover:bg-white/20 transition">Chats <span id="badge" class="hidden ml-1 px-1.5 rounded-full bg-iit-gold text-iit-maroon"></span></button>
         <button id="nav-spots" data-a="nav" data-v="spots" class="px-3 py-1.5 rounded-xl text-xs font-bold hover:bg-white/20 transition whitespace-nowrap">Campus Spots</button>
         <button id="nav-profile" data-a="nav" data-v="profile" class="px-3 py-1.5 rounded-xl text-xs font-bold hover:bg-white/20 transition">Profile</button>
+        <button id="nav-about" data-a="landing" class="px-3 py-1.5 rounded-xl text-xs font-bold hover:bg-white/20 transition">About</button>
         <button id="nav-admin" data-a="nav" data-v="admin" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold hover:bg-white/20 transition">Admin</button>
         <button id="nav-avatar" data-a="nav" data-v="profile" aria-label="My profile" class="hidden md:block rounded-full shrink-0"></button>
         <button data-a="logout" class="hidden md:block px-3 py-1.5 rounded-xl text-xs font-bold bg-iit-gold text-iit-maroon hover:bg-iit-goldDark transition whitespace-nowrap">Log Out</button>
@@ -296,6 +647,53 @@
           .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
           .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
       }
+
+      window.syncLandingAuth = function (loggedIn) {
+        var navLogin = document.getElementById('lp-nav-login');
+        var navCta = document.getElementById('lp-nav-cta');
+        var heroCta = document.getElementById('lp-hero-cta');
+        var demoCta = document.getElementById('lp-demo-cta');
+        var botLogin = document.getElementById('lp-bottom-login');
+        var botCta = document.getElementById('lp-bottom-cta');
+        if (navLogin) navLogin.classList.toggle('hidden', !!loggedIn);
+        if (botLogin) botLogin.classList.toggle('hidden', !!loggedIn);
+        if (navCta) navCta.textContent = loggedIn ? 'Back to App' : 'Try the App';
+        if (heroCta) heroCta.textContent = loggedIn ? 'Back to App →' : 'Get Started — Try the App →';
+        if (demoCta) demoCta.textContent = loggedIn ? 'Back to App →' : 'Try the Live App Now →';
+        if (botCta) botCta.textContent = loggedIn ? 'Back to App →' : 'Get Started →';
+      };
+
+      window.showLanding = function () {
+        var lp = document.getElementById('landing-screen');
+        var auth = document.getElementById('auth-screen');
+        var shell = document.getElementById('app-shell');
+        if (auth) auth.classList.add('hidden');
+        if (shell) shell.classList.add('hidden');
+        if (lp) {
+          lp.classList.remove('hidden');
+          lp.scrollTop = 0;
+        }
+      };
+
+      window.openAuth = function (tab) {
+        if (window.isLoggedIn && window.isLoggedIn()) {
+          window.returnToApp && window.returnToApp();
+          return;
+        }
+        var lp = document.getElementById('landing-screen');
+        var auth = document.getElementById('auth-screen');
+        if (lp) lp.classList.add('hidden');
+        if (auth) {
+          auth.classList.remove('hidden');
+          auth.scrollTop = 0;
+        }
+        window.switchAuthTab(tab === 'login' ? 'login' : 'register');
+      };
+
+      window.scrollLandingTo = function (id) {
+        var target = document.getElementById(id);
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
 
       window.populateCourseDropdown = function (collegeId, courseId, majorId) {
         var col = (document.getElementById(collegeId) && document.getElementById(collegeId).value) || 'CCS';
@@ -409,12 +807,13 @@
       // FAILSAFE: Always dismiss loading screen even if opened locally (file://)
       setTimeout(function () {
         var loader = document.getElementById('loading-screen');
+        var landing = document.getElementById('landing-screen');
         var auth = document.getElementById('auth-screen');
         var shell = document.getElementById('app-shell');
         if (loader && !loader.classList.contains('hidden')) {
           loader.classList.add('hidden');
-          if (shell && shell.classList.contains('hidden') && auth) {
-            auth.classList.remove('hidden');
+          if (shell && shell.classList.contains('hidden') && auth && auth.classList.contains('hidden') && landing) {
+            landing.classList.remove('hidden');
           }
         }
       }, 1500);
@@ -430,6 +829,9 @@ const INP="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs bg-white 
 const VIEWS=["home","discover","chats","spots","profile","admin"],startView=()=>{const h=location.hash.slice(1);return VIEWS.includes(h)?h:"home"}; // the open tab lives in the URL (#chats) so a refresh keeps it
 let unr=0,prevUnr={},mobChat=false,epoch=0,sending=false,pq=Promise.resolve(),me=null,view=startView(),active=null,F={q:"",vibe:"",avail:"",college:"",passed:false},SF={noise:"",outlets:false,wifi:0,cap:"",open:"",zone:""},inc=0,lastId=0,timerEnd=0,askFn=null,MT=[],GT=[],INV=[],gid=null,gmem=[],gOwner=null,prevInv=0,GMAX=5,gMax=5,gOpen=false,pc=0,pollReady=false,swReg=null,admTab="reports",admRep="open",admQ="",lastTyp=0;
 let replyTo=null,editId=null;
+window.isLoggedIn=()=>!!me;
+window.returnToApp=()=>{if(!me)return;$("#landing-screen").classList.add("hidden");$("#auth-screen").classList.add("hidden");$("#app-shell").classList.remove("hidden")};
+async function loadLandingStats(){try{const d=await api("GET","/public/stats");if(d.spots&&$("#lp-spots-count"))$("#lp-spots-count").textContent=d.spots;if(d.colleges&&$("#lp-colleges-count"))$("#lp-colleges-count").textContent=d.colleges}catch{}}
 function syncComposer(){
   const bar=$("#composer-bar"),btn=$("#msg-submit"),inp=$("#msg");
   if(!bar||!btn||!inp)return;
@@ -465,12 +867,12 @@ if(window.populateCourseDropdown)window.populateCourseDropdown("reg-college","re
 const modal=(h,w="max-w-md")=>{$("#modal-box").className="bg-white rounded-2xl shadow-2xl "+w+" w-full max-h-[90vh] overflow-y-auto p-5";$("#modal-box").innerHTML=h;$("#modal").classList.remove("hidden");const f=$("#modal-box input,#modal-box select,#modal-box button");f&&f.focus()},closeModal=()=>$("#modal").classList.add("hidden");
 const confirmD=(t,m,l,fn)=>{askFn=fn;modal(`<h3 class="text-lg font-extrabold">${t}</h3><p class="text-xs text-slate-500 mt-1">${m}</p><div class="flex gap-2 mt-4"><button data-a="ok" class="${BTN}">${l}</button><button data-a="close" class="${BTN2}">Cancel</button></div>`)};
 /* ---- auth ---- */
-function enter(u){me=u;resetAuthForms();if(view==="admin"&&!u.is_admin)view="home";pollReady=false;pc=0;$("#nav-admin").classList.toggle("hidden",!u.is_admin);notifBar();setTimeout(bgPoll);$("#loading-screen").classList.add("hidden");$("#auth-screen").classList.add("hidden");$("#app-shell").classList.remove("hidden");$("#nav-user-subtitle").textContent=`${u.name}, ${u.college} ${u.year}`;go(view)}
+function enter(u){me=u;resetAuthForms();if(view==="admin"&&!u.is_admin)view="home";pollReady=false;pc=0;$("#nav-admin").classList.toggle("hidden",!u.is_admin);notifBar();setTimeout(bgPoll);$("#loading-screen").classList.add("hidden");$("#landing-screen").classList.add("hidden");$("#auth-screen").classList.add("hidden");$("#app-shell").classList.remove("hidden");window.syncLandingAuth&&window.syncLandingAuth(true);$("#nav-user-subtitle").textContent=`${u.name}, ${u.college} ${u.year}`;go(view)}
 window.handleRegister=async e=>{e.preventDefault();authErr("");const g=i=>$("#"+i).value,b={school_id:g("reg-id").trim(),email:g("reg-email").trim().toLowerCase(),name:g("reg-name").trim(),password:g("reg-pass"),college:g("reg-college"),year:g("reg-year"),course:g("reg-course"),major:g("reg-major"),likes:[...(window.selectedRegLikes||[])]};
 if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(b.email))return authErr("Please enter a valid email address.");if(!/^\d{4}-\d{4}$/.test(b.school_id))return authErr("Please enter a valid School ID (XXXX-XXXX).");if(b.password.length<6)return authErr("Password must be at least 6 characters.");if(b.password!==g("reg-pass-confirm"))return authErr("Passwords do not match.");
 const btn=$("#btn-register");btn.disabled=true;try{const r=await api("POST","/register",b);if(r.verify)verifyD(r.email);else{enter(r.user);toast("Welcome to Aralync! Set your study vibe in Profile.")}}catch(x){authErr(x.message)}btn.disabled=false};
 window.handleLogin=async e=>{e.preventDefault();authErr("");const btn=$("#btn-login");btn.disabled=true;try{enter((await api("POST","/login",{email:$("#login-email").value.trim().toLowerCase(),password:$("#login-pass").value})).user)}catch(x){if(x.data&&x.data.need_verify)verifyD(x.data.email);else authErr(x.message)}btn.disabled=false};
-async function logout(){try{await api("POST","/logout")}catch{}me=null;view="home";try{history.replaceState(null,"",location.pathname+location.search)}catch{}pollReady=false;$("#nav-admin").classList.add("hidden");$("#notif-bar").classList.add("hidden");unr=0;inc=0;prevUnr={};badge();active=null;gid=null;replyTo=null;editId=null;GT=[];INV=[];MT=[];prevInv=0;$("#app-shell").classList.add("hidden");$("#auth-screen").classList.remove("hidden");resetAuthForms();window.switchAuthTab("login")}
+async function logout(){try{await api("POST","/logout")}catch{}me=null;view="home";try{history.replaceState(null,"",location.pathname+location.search)}catch{}pollReady=false;$("#nav-admin").classList.add("hidden");$("#notif-bar").classList.add("hidden");unr=0;inc=0;prevUnr={};badge();active=null;gid=null;replyTo=null;editId=null;GT=[];INV=[];MT=[];prevInv=0;resetAuthForms();window.syncLandingAuth&&window.syncLandingAuth(false);window.showLanding()}
 function verifyD(email){modal(`<h3 class="text-lg font-extrabold">Verify your email</h3><p class="text-xs text-slate-500 mt-1">We sent a 6-digit code to <strong>${esc(email)}</strong>. Enter it to finish. Check your spam folder too. The code expires in 30 minutes.</p><form data-form="verify" data-email="${esc(email)}" class="mt-3 space-y-2" novalidate><div><label class="${LBL}" for="vf-code">6-digit code</label><input id="vf-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="${INP}"><p id="e-vf-code" class="${ERR}" role="alert"></p></div><div class="flex gap-2"><button class="${BTN}">Verify email</button><button type="button" data-a="vresend" data-email="${esc(email)}" class="${BTN2}">Resend code</button></div></form>`)}
 /* ---- notifications ---- */
 try{if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js").then(r=>{swReg=r}).catch(()=>{})}catch{}
@@ -614,7 +1016,7 @@ function addSpotD(){modal(`<h3 class="text-lg font-extrabold">Add a campus spot<
 <p id="e-cp" class="${ERR}" role="alert"></p><label class="${LBL}" for="am">Amenities, comma separated</label><input id="am" maxlength="120" class="${INP}"><label class="flex gap-1.5 text-xs"><input type="checkbox" id="ou"> Power outlets</label><div class="flex gap-2 pt-1"><button class="${BTN}">Save spot</button><button type="button" data-a="close" class="${BTN2}">Cancel</button></div></form>`)}
 /* ---- events ---- */
 function resetD(email){modal(`<h3 class="text-lg font-extrabold">Enter your code</h3><p class="text-xs text-slate-500 mt-1">If <strong>${esc(email)}</strong> is registered, a 6-digit code was sent. Check your inbox and spam folder.</p><form data-form="reset" data-email="${esc(email)}" class="mt-3 space-y-2" novalidate><div><label class="${LBL}" for="rs-code">6-digit code</label><input id="rs-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="${INP}"><p id="e-rs-code" class="${ERR}" role="alert"></p></div><div><label class="${LBL}" for="rs-pass">New password</label><input id="rs-pass" type="password" autocomplete="new-password" class="${INP}"><p id="e-rs-pass" class="${ERR}" role="alert"></p></div><div><label class="${LBL}" for="rs-pass2">Confirm new password</label><input id="rs-pass2" type="password" autocomplete="new-password" class="${INP}"><p id="e-rs-pass2" class="${ERR}" role="alert"></p></div><div class="flex gap-2"><button class="${BTN}">Reset password</button><button type="button" data-a="forgot" class="${BTN2}">Resend code</button></div></form>`)}
-const acts={nav:d=>{if(d.v==="chats")mobChat=false;go(d.v)},cback:()=>setMob(false),forgot(){const v=($("#login-email")||{}).value||"";modal(`<h3 class="text-lg font-extrabold">Reset your password</h3><p class="text-xs text-slate-500 mt-1">Enter the email you registered with. We will send a 6-digit code that expires in 15 minutes.</p><form data-form="forgot" class="mt-3" novalidate><label class="${LBL}" for="fp-email">Email</label><input id="fp-email" type="email" autocomplete="email" value="${esc(v)}" class="${INP}"><p id="e-fp-email" class="${ERR}" role="alert"></p><div class="flex gap-2 mt-2"><button class="${BTN}">Send code</button><button type="button" data-a="close" class="${BTN2}">Cancel</button></div></form>`)},close:closeModal,ok(){const f=askFn;askFn=null;closeModal();f&&f()},logout,
+const acts={nav:d=>{if(d.v==="chats")mobChat=false;go(d.v)},landing:()=>{window.syncLandingAuth&&window.syncLandingAuth(!!me);window.showLanding()},cback:()=>setMob(false),forgot(){const v=($("#login-email")||{}).value||"";modal(`<h3 class="text-lg font-extrabold">Reset your password</h3><p class="text-xs text-slate-500 mt-1">Enter the email you registered with. We will send a 6-digit code that expires in 15 minutes.</p><form data-form="forgot" class="mt-3" novalidate><label class="${LBL}" for="fp-email">Email</label><input id="fp-email" type="email" autocomplete="email" value="${esc(v)}" class="${INP}"><p id="e-fp-email" class="${ERR}" role="alert"></p><div class="flex gap-2 mt-2"><button class="${BTN}">Send code</button><button type="button" data-a="close" class="${BTN2}">Cancel</button></div></form>`)},close:closeModal,ok(){const f=askFn;askFn=null;closeModal();f&&f()},logout,
 async connect(d){await tryit(()=>api("POST","/connect",{id:+d.id}),"Request sent");loadBuddies()},async pass(d){await tryit(()=>api("POST","/pass",{id:+d.id}));loadBuddies()},
 async respond(d){await tryit(()=>api("POST","/respond",{link:+d.link,accept:!!d.yes}),d.yes?"Matched!":"Declined");loadBuddies()},
 open(d){gid=null;active=+d.link;mobChat=true;if(view!=="chats")go("chats");else{setMob(true);openChat(active)}},
@@ -820,7 +1222,7 @@ else if(view==="discover"&&!/INPUT|SELECT/.test(document.activeElement.tagName))
 window.addEventListener("hashchange",()=>{const v=startView();if(me&&v!==view&&(v!=="admin"||me.is_admin))go(v)});
 setInterval(bgPoll,3000);
 setInterval(()=>{if(me&&view==="chats"&&(gid||active)&&chatVisible())pollChat()},1500); // faster refresh while a chat is open: typing, seen and new messages
-(async()=>{try{enter((await api("GET","/me")).user)}catch(e){$("#loading-screen").classList.add("hidden");$("#auth-screen").classList.remove("hidden");window.switchAuthTab("register");if(e.status===0)authErr(e.message)}})();
+(async()=>{loadLandingStats();try{enter((await api("GET","/me")).user)}catch(e){$("#loading-screen").classList.add("hidden");window.syncLandingAuth&&window.syncLandingAuth(false);window.showLanding();if(e.status===0)authErr(e.message)}})();
 })();
   </script>
 </body>
